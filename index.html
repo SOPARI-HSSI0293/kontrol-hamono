@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kontrol Stock Hamono</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --ink: #111;
+    --head-bg: #e6f8dc;
+    --safety: #1f4e79;
+    --ok: #00a651;
+    --ng: #ff0000;
+    --line: #111;
+    --muted: #666;
+    --surface: #fff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--surface); color: var(--ink);
+    font-family: Calibri, "Segoe UI", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 14px 16px 40px; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .top h1 { font-size: 16px; margin: 0 0 4px; font-weight: 700; }
+  .top .line { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .top select { font: inherit; font-weight: 700; padding: 4px 8px; border: 1px solid var(--line); background: #fff; }
+  .date { font-size: 15px; }
+  .tools { display: flex; gap: 8px; margin: 10px 0; }
+  .tools button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .tools button:active { background: var(--head-bg); }
+  #stamp { font-size: 12px; color: var(--muted); align-self: center; margin-left: auto; }
+
+  table { width: 100%; border-collapse: collapse; border: 2px solid var(--line); }
+  th { background: var(--head-bg); font-size: 16px; padding: 10px 6px; border: 1px solid var(--line); border-bottom: 2px solid var(--line); }
+  td { text-align: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+       border-bottom: 1px dotted var(--line); padding: 6px; font-size: 30px; height: 62px; }
+  tbody tr { cursor: pointer; }
+  tbody tr:active { background: #f3fbee; }
+  td.c-safety { color: var(--safety); }
+  td.c-ok { color: var(--ok); }
+  td.c-ng { color: var(--ng); }
+  td.status { font-size: 14px; }
+  td.status.warn { color: var(--ng); }
+  td.empty { font-size: 15px; color: var(--muted); height: 90px; }
+  tfoot td { border-top: 2px solid var(--line); }
+
+  .note { font-size: 15px; margin-top: 18px; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
+  .note ol { margin: 0; padding-left: 4px; list-style-position: inside; }
+  .tap-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* modal */
+  .back { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .back.show { display: flex; }
+  .sheet { background: #fff; border: 2px solid var(--line); width: 100%; max-width: 460px; max-height: 92vh; overflow: auto; }
+  .sheet header { background: var(--head-bg); padding: 12px 16px; border-bottom: 2px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .sheet header b { font-size: 20px; }
+  .sheet header button { font-size: 24px; border: 0; background: none; cursor: pointer; line-height: 1; }
+  .sheet .body { padding: 14px 16px 16px; }
+  .cur { display: flex; gap: 10px; margin-bottom: 14px; }
+  .cur div { flex: 1; border: 1px solid var(--line); text-align: center; padding: 6px; font-size: 13px; }
+  .cur div b { display: block; font-size: 28px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .acts button { font: inherit; font-size: 14px; padding: 10px 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; text-align: left; }
+  .acts button small { display: block; color: var(--muted); font-size: 12px; }
+  .acts button.on { background: var(--head-bg); border-width: 2px; }
+  label { display: block; font-size: 13px; margin: 10px 0 4px; }
+  input[type=text], input[type=number], textarea { font: inherit; font-size: 18px; width: 100%; padding: 8px; border: 1px solid var(--line); }
+  .stepper { display: flex; }
+  .stepper button { width: 56px; font-size: 26px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .stepper input { text-align: center; font-size: 24px; border-left: 0; border-right: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .preview { margin-top: 12px; font-size: 14px; padding: 8px; background: #f7f7f7; border: 1px dashed var(--line); }
+  .err { color: var(--ng); font-size: 14px; margin-top: 8px; min-height: 18px; }
+  .save { width: 100%; margin-top: 10px; padding: 14px; font: inherit; font-size: 18px; font-weight: 700; background: var(--ok); color: #fff; border: 0; cursor: pointer; }
+  .save:disabled { opacity: .5; }
+
+  .log td { font-size: 13px; height: auto; padding: 5px 4px; }
+  .log th { font-size: 13px; padding: 6px 4px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 18px; font-size: 15px; display: none; z-index: 20; }
+  .toast.show { display: block; }
+
+  @media (max-width: 640px) { td { font-size: 22px; height: 52px; } th { font-size: 13px; } td.status { font-size: 12px; } }
+  @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .15s ease-out; } @keyframes up { from { transform: translateY(12px); opacity: .6; } } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>Kontrol Stock Hamono</h1>
+      <div class="line">Line <span>:</span> <select id="lineSel"></select></div>
+    </div>
+    <div class="date" id="today"></div>
+  </div>
+
+  <div class="tools">
+    <button id="btnRefresh">Muat ulang</button>
+    <button id="btnLog">Riwayat update</button>
+    <span id="stamp"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th style="width:7%">No</th><th>ID Hamono</th><th>Total Hamono</th><th>Safety Stock</th><th>OK</th><th>NG</th><th style="width:20%">Status</th></tr>
+    </thead>
+    <tbody id="rows"><tr><td class="empty" colspan="7">Memuat data…</td></tr></tbody>
+  </table>
+
+  <div class="note">
+    <span>Note</span>
+    <ol>
+      <li>Safety stock ditentukan berdasarkan kebutuhan setiap line</li>
+      <li>Hamono OK : minimal salah 1 sisi kondisi layak pakai</li>
+      <li>Hamono NG : 2 sisi kondisi tidak layak pakai</li>
+    </ol>
+  </div>
+  <div class="tap-hint">Ketuk baris ID Hamono untuk memperbarui datanya.</div>
+</div>
+
+<!-- Modal update -->
+<div class="back" id="modal">
+  <div class="sheet">
+    <header><b id="mTitle"></b><button id="mClose" aria-label="Tutup">×</button></header>
+    <div class="body">
+      <div class="cur">
+        <div>OK<b id="mOk" style="color:var(--ok)"></b></div>
+        <div>NG<b id="mNg" style="color:var(--ng)"></b></div>
+        <div>Safety<b id="mSafe" style="color:var(--safety)"></b></div>
+      </div>
+
+      <div class="acts" id="acts">
+        <button data-a="rusak" class="on">Jadi NG<small>OK berkurang, NG bertambah</small></button>
+        <button data-a="masuk">Masuk stok OK<small>Hamono baru / hasil asah</small></button>
+        <button data-a="buang">Buang NG<small>NG scrap / dikirim keluar</small></button>
+        <button data-a="set">Koreksi manual<small>Isi ulang OK &amp; NG</small></button>
+      </div>
+
+      <div id="qtyBox">
+        <label for="qty">Jumlah</label>
+        <div class="stepper">
+          <button type="button" id="minus">−</button>
+          <input type="number" id="qty" inputmode="numeric" min="1" value="1">
+          <button type="button" id="plus">+</button>
+        </div>
+      </div>
+      <div id="setBox" class="two" style="display:none">
+        <div><label for="setOk">OK baru</label><input type="number" id="setOk" inputmode="numeric" min="0"></div>
+        <div><label for="setNg">NG baru</label><input type="number" id="setNg" inputmode="numeric" min="0"></div>
+      </div>
+
+      <label for="user">Nama operator</label>
+      <input type="text" id="user" placeholder="Nama Anda">
+      <label for="note">Catatan (opsional)</label>
+      <input type="text" id="note" placeholder="mis. hasil asah vendor, patah saat setting">
+
+      <div class="preview" id="preview"></div>
+      <div class="err" id="err"></div>
+      <button class="save" id="btnSave">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal riwayat -->
+<div class="back" id="logModal">
+  <div class="sheet" style="max-width:720px">
+    <header><b>Riwayat update</b><button id="lClose" aria-label="Tutup">×</button></header>
+    <div class="body" style="padding:0">
+      <table class="log"><thead><tr><th>Waktu</th><th>ID</th><th>Aksi</th><th>Jml</th><th>OK</th><th>NG</th><th>User</th></tr></thead>
+      <tbody id="logRows"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== KONFIGURASI ====== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxG5Prm9XCJfEnbOpcWRayGHH4yGOGzQ8nPVixc2x6pJ67pS89302BcNnN2G6yt4gsi/exec';
+const TOKEN   = 'hssi-0293';          // sama dengan di Code.gs
+const REFRESH_MS = 60000;                        // auto muat ulang tiap 60 detik
+/* ========================= */
+
+const $ = id => document.getElementById(id);
+const AKSI = { rusak: 'Jadi NG', masuk: 'Masuk OK', buang: 'Buang NG', set: 'Koreksi' };
+let items = [], lines = [], curLine = '', sel = null, aksi = 'rusak', busy = false;
+
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
+
+$('today').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+async function api(params) {
+  const qs = new URLSearchParams({ token: TOKEN, ...params });
+  const r = await fetch(API_URL + '?' + qs);
+  return r.json();
+}
+
+async function load(silent) {
+  try {
+    const d = await api({ action: 'data' });
+    if (!d.ok) throw new Error(d.error);
+    items = d.items; lines = d.lines;
+    if (!curLine || !lines.includes(curLine)) curLine = store('line') && lines.includes(store('line')) ? store('line') : lines[0];
+    $('lineSel').innerHTML = lines.map(l => `<option ${l === curLine ? 'selected' : ''}>${l}</option>`).join('');
+    render();
+    $('stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    if (!silent) $('rows').innerHTML = `<tr><td class="empty" colspan="7">Gagal memuat data: ${e.message}. Periksa koneksi lalu ketuk “Muat ulang”.</td></tr>`;
+    $('stamp').textContent = 'Offline';
+  }
+}
+
+function render() {
+  const list = items.filter(i => i.line === curLine);
+  if (!list.length) { $('rows').innerHTML = '<tr><td class="empty" colspan="7">Belum ada data untuk line ini.</td></tr>'; return; }
+  $('rows').innerHTML = list.map((i, n) => {
+    const warn = i.ok < i.safety;
+    return `<tr data-id="${i.id}">
+      <td>${n + 1}</td><td>${i.id}</td><td>${i.total}</td>
+      <td class="c-safety">${i.safety}</td><td class="c-ok">${i.ok}</td><td class="c-ng">${i.ng}</td>
+      <td class="status ${warn ? 'warn' : ''}">${warn ? 'Hamono NG &gt; Safety stock' : 'Aman'}</td></tr>`;
+  }).join('');
+}
+
+/* ---- modal update ---- */
+function openModal(id) {
+  sel = items.find(i => i.line === curLine && i.id === id);
+  if (!sel) return;
+  $('mTitle').textContent = `${sel.line} · Hamono ${sel.id}`;
+  $('mOk').textContent = sel.ok; $('mNg').textContent = sel.ng; $('mSafe').textContent = sel.safety;
+  $('user').value = store('user') || ''; $('note').value = ''; $('qty').value = 1;
+  $('setOk').value = sel.ok; $('setNg').value = sel.ng; $('err').textContent = '';
+  setAksi('rusak');
+  $('modal').classList.add('show');
+}
+function setAksi(a) {
+  aksi = a;
+  document.querySelectorAll('#acts button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
+  $('qtyBox').style.display = a === 'set' ? 'none' : 'block';
+  $('setBox').style.display = a === 'set' ? 'grid' : 'none';
+  preview();
+}
+function calc() {
+  const n = Math.floor(Number($('qty').value) || 0);
+  let ok = sel.ok, ng = sel.ng, err = '';
+  if (aksi === 'rusak')      { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ok) err = 'Melebihi stok OK (' + sel.ok + ')'; ok -= n; ng += n; }
+  else if (aksi === 'masuk') { if (n < 1) err = 'Jumlah minimal 1'; ok += n; }
+  else if (aksi === 'buang') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ng) err = 'Melebihi stok NG (' + sel.ng + ')'; ng -= n; }
+  else { ok = Math.floor(Number($('setOk').value)); ng = Math.floor(Number($('setNg').value)); if (isNaN(ok) || isNaN(ng) || ok < 0 || ng < 0) err = 'Isi OK dan NG dengan angka ≥ 0'; }
+  return { ok, ng, err };
+}
+function preview() {
+  if (!sel) return;
+  const c = calc();
+  $('preview').innerHTML = c.err ? `<span style="color:var(--ng)">${c.err}</span>`
+    : `Setelah disimpan: OK <b>${c.ok}</b> · NG <b>${c.ng}</b> · Total <b>${c.ok + c.ng}</b>`;
+}
+async function save() {
+  if (busy) return;
+  const c = calc(); if (c.err) { $('err').textContent = c.err; return; }
+  const user = $('user').value.trim();
+  if (!user) { $('err').textContent = 'Isi nama operator'; return; }
+  store('user', user);
+  busy = true; $('btnSave').disabled = true; $('btnSave').textContent = 'Menyimpan…'; $('err').textContent = '';
+  try {
+    const r = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // hindari preflight CORS
+      body: JSON.stringify({ token: TOKEN, action: 'update', line: sel.line, id: sel.id, aksi,
+        jumlah: $('qty').value, ok: $('setOk').value, ng: $('setNg').value, user, catatan: $('note').value })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    $('modal').classList.remove('show');
+    toast(`Hamono ${sel.id} tersimpan`);
+    await load(true);
+  } catch (e) { $('err').textContent = 'Gagal menyimpan: ' + e.message; }
+  busy = false; $('btnSave').disabled = false; $('btnSave').textContent = 'Simpan';
+}
+
+/* ---- riwayat ---- */
+async function openLog() {
+  $('logRows').innerHTML = '<tr><td colspan="7" style="padding:14px;text-align:center">Memuat…</td></tr>';
+  $('logModal').classList.add('show');
+  try {
+    const d = await api({ action: 'log', line: curLine, limit: 40 });
+    if (!d.ok) throw new Error(d.error);
+    $('logRows').innerHTML = d.log.length ? d.log.map(l =>
+      `<tr><td>${l.time}</td><td>${l.id}</td><td>${AKSI[l.aksi] || l.aksi}</td><td>${l.jumlah}</td>
+       <td>${l.okBefore}→${l.okAfter}</td><td>${l.ngBefore}→${l.ngAfter}</td><td>${l.user || ''}</td></tr>`).join('')
+      : '<tr><td colspan="7" style="padding:14px;text-align:center">Belum ada riwayat.</td></tr>';
+  } catch (e) { $('logRows').innerHTML = `<tr><td colspan="7" style="padding:14px;text-align:center">Gagal: ${e.message}</td></tr>`; }
+}
+
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 2200); }
+
+/* ---- event ---- */
+$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openModal(tr.dataset.id); });
+$('lineSel').addEventListener('change', e => { curLine = e.target.value; store('line', curLine); render(); });
+$('btnRefresh').onclick = () => load(false);
+$('btnLog').onclick = openLog;
+$('mClose').onclick = () => $('modal').classList.remove('show');
+$('lClose').onclick = () => $('logModal').classList.remove('show');
+$('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAksi(b.dataset.a); });
+$('plus').onclick = () => { $('qty').value = (Number($('qty').value) || 0) + 1; preview(); };
+$('minus').onclick = () => { $('qty').value = Math.max(1, (Number($('qty').value) || 1) - 1); preview(); };
+['qty', 'setOk', 'setNg'].forEach(id => $(id).addEventListener('input', preview));
+$('btnSave').onclick = save;
+
+load(false);
+setInterval(() => { if (!$('modal').classList.contains('show')) load(true); }, REFRESH_MS);
+</script>
+</body>
+</html>
