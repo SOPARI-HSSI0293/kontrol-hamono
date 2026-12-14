@@ -1,147 +1,202 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
 <title>Kontrol Stock Hamono</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // tema: pilihan tersimpan, jika belum ada ikuti pengaturan perangkat
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
 <style>
   :root {
-    --ink: #111;
-    --head-bg: #e6f8dc;
-    --safety: #1f4e79;
-    --ok: #00a651;
-    --ng: #ff0000;
-    --line: #111;
-    --muted: #666;
-    --surface: #fff;
+    --bg: #f3f5f8; --surface: #ffffff; --surface2: #f7f9fb;
+    --ink: #0f172a; --muted: #64748b; --border: #e2e8f0; --track: #e5eaf0;
+    --ok: #15803d; --ok-bg: #dcfce7;
+    --ng: #dc2626; --ng-bg: #fee2e2;
+    --safety: #1d4ed8; --accent: #0f172a; --accent-ink: #fff;
+    --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.06);
+  }
+  [data-theme="dark"] {
+    --bg: #0b101c; --surface: #141b2d; --surface2: #1a2236;
+    --ink: #e8edf7; --muted: #8e9bb5; --border: #25304a; --track: #26324d;
+    --ok: #4ade80; --ok-bg: rgba(74,222,128,.14);
+    --ng: #f87171; --ng-bg: rgba(248,113,113,.16);
+    --safety: #7aa7ff; --accent: #e8edf7; --accent-ink: #0b101c;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--surface); color: var(--ink);
-    font-family: Calibri, "Segoe UI", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 14px 16px 40px; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent; transition: background .2s, color .2s; }
+  .num { font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 18px 18px 48px; }
 
-  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-  .top h1 { font-size: 16px; margin: 0 0 4px; font-weight: 700; }
-  .top .line { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .top select { font: inherit; font-weight: 700; padding: 4px 8px; border: 1px solid var(--line); background: #fff; }
-  .date { font-size: 15px; }
-  .tools { display: flex; gap: 8px; margin: 10px 0; }
-  .tools button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  .tools button:active { background: var(--head-bg); }
-  #stamp { font-size: 12px; color: var(--muted); align-self: center; margin-left: auto; }
+  /* header */
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .head .date { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.icon { width: 42px; padding: 0; justify-content: center; }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--safety); outline-offset: 2px; }
 
-  table { width: 100%; border-collapse: collapse; border: 2px solid var(--line); }
-  th { background: var(--head-bg); font-size: 16px; padding: 10px 6px; border: 1px solid var(--line); border-bottom: 2px solid var(--line); }
-  td { text-align: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
-       border-bottom: 1px dotted var(--line); padding: 6px; font-size: 30px; height: 62px; }
-  tbody tr { cursor: pointer; }
-  tbody tr:active { background: #f3fbee; }
-  td.c-safety { color: var(--safety); }
-  td.c-ok { color: var(--ok); }
-  td.c-ng { color: var(--ng); }
-  td.status { font-size: 14px; }
-  td.status.warn { color: var(--ng); }
-  td.empty { font-size: 15px; color: var(--muted); height: 90px; }
-  tfoot td { border-top: 2px solid var(--line); }
+  /* pilihan line */
+  .lines { display: flex; gap: 6px; margin: 18px 0 14px; overflow-x: auto; padding-bottom: 2px; }
+  .lines button { padding: 8px 18px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .lines button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-  .note { font-size: 15px; margin-top: 18px; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
-  .note ol { margin: 0; padding-left: 4px; list-style-position: inside; }
-  .tap-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  /* ringkasan */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; box-shadow: var(--shadow); }
+  .kpi span { display: block; font-size: 13px; color: var(--muted); }
+  .kpi b { font-size: 30px; line-height: 1.2; }
+
+  /* tabel */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); padding: 12px 14px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+  td { padding: 14px; border-bottom: 1px solid var(--border); font-size: 26px; font-variant-numeric: tabular-nums; }
+  th.r, td.r { text-align: right; }
+  tbody tr { cursor: pointer; transition: background .12s; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover, tbody tr:active { background: var(--surface2); }
+  td.id { font-weight: 700; }
+  td.safety { color: var(--safety); }
+  td.ng { color: var(--ng); }
+  td.okc { min-width: 170px; }
+  .okrow { display: flex; align-items: center; gap: 12px; }
+  .okrow .v { color: var(--ok); min-width: 2ch; text-align: right; }
+  .okrow.low .v { color: var(--ng); }
+  .bar { position: relative; flex: 1; height: 8px; border-radius: 99px; background: var(--track); min-width: 60px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--ok); }
+  .okrow.low .bar i { background: var(--ng); }
+  .bar b { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--ink); border-radius: 2px; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); font-family: inherit; }
+  .pill.warn { background: var(--ng-bg); color: var(--ng); }
+  td.empty { font-size: 15px; color: var(--muted); text-align: center; padding: 40px 14px; cursor: default; }
+  .legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--muted); padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface2); }
+  .legend b { display: inline-block; width: 2px; height: 12px; background: var(--ink); vertical-align: middle; margin-right: 6px; }
+  #stamp { margin-left: auto; }
+
+  .notes { margin: 18px 4px 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
   /* modal */
-  .back { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .back { position: fixed; inset: 0; background: rgba(2,6,23,.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10; }
   .back.show { display: flex; }
-  .sheet { background: #fff; border: 2px solid var(--line); width: 100%; max-width: 460px; max-height: 92vh; overflow: auto; }
-  .sheet header { background: var(--head-bg); padding: 12px 16px; border-bottom: 2px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .sheet { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 480px; max-height: 94vh; overflow: auto; box-shadow: var(--shadow); }
+  .sheet header { padding: 16px 18px 6px; display: flex; justify-content: space-between; align-items: center; }
   .sheet header b { font-size: 20px; }
-  .sheet header button { font-size: 24px; border: 0; background: none; cursor: pointer; line-height: 1; }
-  .sheet .body { padding: 14px 16px 16px; }
-  .cur { display: flex; gap: 10px; margin-bottom: 14px; }
-  .cur div { flex: 1; border: 1px solid var(--line); text-align: center; padding: 6px; font-size: 13px; }
-  .cur div b { display: block; font-size: 28px; }
-  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-  .acts button { font: inherit; font-size: 14px; padding: 10px 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; text-align: left; }
-  .acts button small { display: block; color: var(--muted); font-size: 12px; }
-  .acts button.on { background: var(--head-bg); border-width: 2px; }
-  label { display: block; font-size: 13px; margin: 10px 0 4px; }
-  input[type=text], input[type=number], textarea { font: inherit; font-size: 18px; width: 100%; padding: 8px; border: 1px solid var(--line); }
-  .stepper { display: flex; }
-  .stepper button { width: 56px; font-size: 26px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  .stepper input { text-align: center; font-size: 24px; border-left: 0; border-right: 0; }
+  .x { width: 36px; height: 36px; border-radius: 10px; border: 0; background: var(--surface2); font-size: 22px; line-height: 1; }
+  .sheet .body { padding: 8px 18px 18px; }
+  .cur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .cur div { background: var(--surface2); border-radius: 12px; padding: 8px 10px; font-size: 12px; color: var(--muted); }
+  .cur b { display: block; font-size: 26px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .acts button { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
+  .acts button small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .acts button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--surface2); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
+  input[type=text], input[type=number] { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  input::placeholder { color: var(--muted); opacity: .7; }
+  .stepper { display: flex; gap: 8px; }
+  .stepper button { width: 52px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); font-size: 24px; }
+  .stepper input { text-align: center; font-size: 22px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .preview { margin-top: 12px; font-size: 14px; padding: 8px; background: #f7f7f7; border: 1px dashed var(--line); }
+  .preview { margin-top: 14px; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: var(--surface2); border: 1px dashed var(--border); }
   .err { color: var(--ng); font-size: 14px; margin-top: 8px; min-height: 18px; }
-  .save { width: 100%; margin-top: 10px; padding: 14px; font: inherit; font-size: 18px; font-weight: 700; background: var(--ok); color: #fff; border: 0; cursor: pointer; }
+  .save { width: 100%; margin-top: 8px; height: 52px; border-radius: 14px; border: 0; background: var(--ok); color: #fff; font-size: 17px; font-weight: 700; }
+  [data-theme="dark"] .save { color: #052e16; }
   .save:disabled { opacity: .5; }
+  .logt td { font-size: 13px; padding: 9px 12px; }
+  .logt th { font-size: 12px; padding: 9px 12px; }
+  .logt tbody tr { cursor: default; }
 
-  .log td { font-size: 13px; height: auto; padding: 5px 4px; }
-  .log th { font-size: 13px; padding: 6px 4px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 18px; font-size: 15px; display: none; z-index: 20; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 11px 20px; border-radius: 12px; font-size: 15px; font-weight: 600; display: none; z-index: 20; }
   .toast.show { display: block; }
 
-  @media (max-width: 640px) { td { font-size: 22px; height: 52px; } th { font-size: 13px; } td.status { font-size: 12px; } }
-  @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .15s ease-out; } @keyframes up { from { transform: translateY(12px); opacity: .6; } } }
+  @media (max-width: 700px) {
+    .wrap { padding: 14px 12px 40px; }
+    .head h1 { font-size: 20px; }
+    .btn span { display: none; } .btn { width: 42px; padding: 0; justify-content: center; }
+    .kpi b { font-size: 24px; } .kpi { padding: 10px 12px; }
+    td { font-size: 20px; padding: 12px 8px; } th { padding: 10px 8px; font-size: 12px; }
+    td.okc { min-width: 0; } .bar { display: none; }
+    .pill { font-size: 11px; padding: 4px 8px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .16s ease-out; } @keyframes up { from { transform: translateY(14px); opacity: .5; } } }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="top">
+  <div class="head">
     <div>
       <h1>Kontrol Stock Hamono</h1>
-      <div class="line">Line <span>:</span> <select id="lineSel"></select></div>
+      <div class="date" id="today"></div>
     </div>
-    <div class="date" id="today"></div>
+    <div class="actions">
+      <button class="btn primary" id="btnAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>ID baru</span></button>
+      <button class="btn" id="btnLog"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg><span>Riwayat</span></button>
+      <button class="btn icon" id="btnRefresh" aria-label="Muat ulang"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button class="btn icon" id="btnTheme" aria-label="Ganti tema"><svg viewBox="0 0 24 24" id="themeIcon"></svg></button>
+    </div>
   </div>
 
-  <div class="tools">
-    <button id="btnRefresh">Muat ulang</button>
-    <button id="btnLog">Riwayat update</button>
-    <span id="stamp"></span>
+  <div class="lines" id="lines"></div>
+
+  <div class="kpis">
+    <div class="kpi"><span>Total OK</span><b class="num" id="kOk" style="color:var(--ok)">–</b></div>
+    <div class="kpi"><span>Total NG</span><b class="num" id="kNg" style="color:var(--ng)">–</b></div>
+    <div class="kpi"><span>ID di bawah safety stock</span><b class="num" id="kWarn">–</b></div>
   </div>
 
-  <table>
-    <thead>
-      <tr><th style="width:7%">No</th><th>ID Hamono</th><th>Total Hamono</th><th>Safety Stock</th><th>OK</th><th>NG</th><th style="width:20%">Status</th></tr>
-    </thead>
-    <tbody id="rows"><tr><td class="empty" colspan="7">Memuat data…</td></tr></tbody>
-  </table>
-
-  <div class="note">
-    <span>Note</span>
-    <ol>
-      <li>Safety stock ditentukan berdasarkan kebutuhan setiap line</li>
-      <li>Hamono OK : minimal salah 1 sisi kondisi layak pakai</li>
-      <li>Hamono NG : 2 sisi kondisi tidak layak pakai</li>
-    </ol>
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th>OK</th><th class="r">NG</th><th>Status</th></tr>
+      </thead>
+      <tbody id="rows"><tr><td class="empty" colspan="6">Memuat data…</td></tr></tbody>
+    </table>
+    <div class="legend"><span><b></b>Garis = safety stock</span><span id="stamp"></span></div>
   </div>
-  <div class="tap-hint">Ketuk baris ID Hamono untuk memperbarui datanya.</div>
+
+  <ul class="notes">
+    <li>Safety stock ditentukan berdasarkan kebutuhan setiap line.</li>
+    <li>Hamono OK: minimal salah 1 sisi kondisi layak pakai.</li>
+    <li>Hamono NG: 2 sisi kondisi tidak layak pakai.</li>
+    <li>Ketuk baris ID Hamono untuk memperbarui datanya.</li>
+  </ul>
 </div>
 
 <!-- Modal update -->
 <div class="back" id="modal">
-  <div class="sheet">
-    <header><b id="mTitle"></b><button id="mClose" aria-label="Tutup">×</button></header>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <header><b id="mTitle"></b><button class="x" id="mClose" aria-label="Tutup">×</button></header>
     <div class="body">
       <div class="cur">
         <div>OK<b id="mOk" style="color:var(--ok)"></b></div>
         <div>NG<b id="mNg" style="color:var(--ng)"></b></div>
-        <div>Safety<b id="mSafe" style="color:var(--safety)"></b></div>
+        <div>Safety stock<b id="mSafe" style="color:var(--safety)"></b></div>
       </div>
-
-      <div class="acts" id="acts">
-        <button data-a="rusak" class="on">Jadi NG<small>OK berkurang, NG bertambah</small></button>
-        <button data-a="masuk">Masuk stok OK<small>Hamono baru / hasil asah</small></button>
-        <button data-a="buang">Buang NG<small>NG scrap / dikirim keluar</small></button>
-        <button data-a="set">Koreksi manual<small>Isi ulang OK &amp; NG</small></button>
-      </div>
+      <div class="acts" id="acts"></div>
 
       <div id="qtyBox">
         <label for="qty">Jumlah</label>
         <div class="stepper">
-          <button type="button" id="minus">−</button>
+          <button type="button" id="minus" aria-label="Kurangi">−</button>
           <input type="number" id="qty" inputmode="numeric" min="1" value="1">
-          <button type="button" id="plus">+</button>
+          <button type="button" id="plus" aria-label="Tambah">+</button>
         </div>
       </div>
       <div id="setBox" class="two" style="display:none">
@@ -161,12 +216,36 @@
   </div>
 </div>
 
+<!-- Modal ID baru -->
+<div class="back" id="addModal">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <header><b>Tambah ID Hamono</b><button class="x" id="aClose" aria-label="Tutup">×</button></header>
+    <div class="body">
+      <div class="two">
+        <div><label for="aLine">Line</label><input type="text" id="aLine" list="lineList" placeholder="SL3"><datalist id="lineList"></datalist></div>
+        <div><label for="aId">ID Hamono</label><input type="text" id="aId" placeholder="25A"></div>
+      </div>
+      <div class="two">
+        <div><label for="aQty">Jumlah set baru</label><input type="number" id="aQty" inputmode="numeric" min="1" placeholder="0"></div>
+        <div><label for="aSafe">Safety stock</label><input type="number" id="aSafe" inputmode="numeric" min="0" placeholder="0"></div>
+      </div>
+      <label for="aUser">Nama operator</label>
+      <input type="text" id="aUser" placeholder="Nama Anda">
+      <label for="aNote">Catatan (opsional)</label>
+      <input type="text" id="aNote" placeholder="mis. pengadaan PO 123">
+      <div class="preview">ID baru dimulai dengan semua hamono berstatus OK (NG = 0).</div>
+      <div class="err" id="aErr"></div>
+      <button class="save" id="aSave">Tambah ID</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal riwayat -->
 <div class="back" id="logModal">
   <div class="sheet" style="max-width:720px">
-    <header><b>Riwayat update</b><button id="lClose" aria-label="Tutup">×</button></header>
-    <div class="body" style="padding:0">
-      <table class="log"><thead><tr><th>Waktu</th><th>ID</th><th>Aksi</th><th>Jml</th><th>OK</th><th>NG</th><th>User</th></tr></thead>
+    <header><b>Riwayat update</b><button class="x" id="lClose" aria-label="Tutup">×</button></header>
+    <div class="body" style="padding:8px 0 0">
+      <table class="logt"><thead><tr><th>Waktu</th><th>ID</th><th>Aksi</th><th>Jml</th><th>OK</th><th>NG</th><th>User</th></tr></thead>
       <tbody id="logRows"></tbody></table>
     </div>
   </div>
@@ -178,21 +257,53 @@
 /* ====== KONFIGURASI ====== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxG5Prm9XCJfEnbOpcWRayGHH4yGOGzQ8nPVixc2x6pJ67pS89302BcNnN2G6yt4gsi/exec';
 const TOKEN   = 'hssi-0293';          // sama dengan di Code.gs
-const REFRESH_MS = 60000;                        // auto muat ulang tiap 60 detik
+const REFRESH_MS = 60000;                        // muat ulang otomatis tiap 60 detik
 /* ========================= */
 
 const $ = id => document.getElementById(id);
-const AKSI = { rusak: 'Jadi NG', masuk: 'Masuk OK', buang: 'Buang NG', set: 'Koreksi' };
-let items = [], lines = [], curLine = '', sel = null, aksi = 'rusak', busy = false;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ACTS = {
+  asah:  { t: 'Hasil asah',     s: 'Semua NG kembali jadi OK' },
+  rusak: { t: 'Jadi NG',        s: 'OK berkurang, NG bertambah' },
+  buang: { t: 'Buang NG',       s: 'NG scrap / keluar dari stok' },
+  set:   { t: 'Koreksi manual', s: 'Isi ulang OK & NG' }
+};
+const AKSI_LOG = { asah: 'Hasil asah', rusak: 'Jadi NG', buang: 'Buang NG', set: 'Koreksi', tambah: 'ID baru', masuk: 'Masuk OK' };
+let items = [], lines = [], curLine = '', sel = null, aksi = 'asah', busy = false;
 
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
 
+/* ---- tema ---- */
+const ICON = {
+  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  dark:  '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+};
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('themeIcon').innerHTML = t === 'dark' ? ICON.dark : ICON.light;   // ikon = tema aktif
+}
+$('btnTheme').onclick = () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  store('theme', t); applyTheme(t);
+};
+applyTheme(document.documentElement.getAttribute('data-theme'));
+
 $('today').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
+/* ---- API ---- */
 async function api(params) {
-  const qs = new URLSearchParams({ token: TOKEN, ...params });
-  const r = await fetch(API_URL + '?' + qs);
+  const r = await fetch(API_URL + '?' + new URLSearchParams({ token: TOKEN, ...params }));
   return r.json();
+}
+async function post(body) {
+  const r = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // hindari preflight CORS
+    body: JSON.stringify({ token: TOKEN, ...body })
+  });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error);
+  return d;
 }
 
 async function load(silent) {
@@ -200,25 +311,36 @@ async function load(silent) {
     const d = await api({ action: 'data' });
     if (!d.ok) throw new Error(d.error);
     items = d.items; lines = d.lines;
-    if (!curLine || !lines.includes(curLine)) curLine = store('line') && lines.includes(store('line')) ? store('line') : lines[0];
-    $('lineSel').innerHTML = lines.map(l => `<option ${l === curLine ? 'selected' : ''}>${l}</option>`).join('');
+    if (!curLine || !lines.includes(curLine)) { const s = store('line'); curLine = s && lines.includes(s) ? s : lines[0]; }
     render();
     $('stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
-    if (!silent) $('rows').innerHTML = `<tr><td class="empty" colspan="7">Gagal memuat data: ${e.message}. Periksa koneksi lalu ketuk “Muat ulang”.</td></tr>`;
+    if (!silent) $('rows').innerHTML = `<tr><td class="empty" colspan="6">Gagal memuat data: ${esc(e.message)}.<br>Periksa koneksi, lalu ketuk tombol muat ulang.</td></tr>`;
     $('stamp').textContent = 'Offline';
   }
 }
 
 function render() {
+  $('lines').innerHTML = lines.map(l => `<button data-l="${esc(l)}" class="${l === curLine ? 'on' : ''}">${esc(l)}</button>`).join('');
+  $('lineList').innerHTML = lines.map(l => `<option value="${esc(l)}">`).join('');
   const list = items.filter(i => i.line === curLine);
-  if (!list.length) { $('rows').innerHTML = '<tr><td class="empty" colspan="7">Belum ada data untuk line ini.</td></tr>'; return; }
-  $('rows').innerHTML = list.map((i, n) => {
-    const warn = i.ok < i.safety;
-    return `<tr data-id="${i.id}">
-      <td>${n + 1}</td><td>${i.id}</td><td>${i.total}</td>
-      <td class="c-safety">${i.safety}</td><td class="c-ok">${i.ok}</td><td class="c-ng">${i.ng}</td>
-      <td class="status ${warn ? 'warn' : ''}">${warn ? 'Hamono NG &gt; Safety stock' : 'Aman'}</td></tr>`;
+  const sum = (k) => list.reduce((a, i) => a + i[k], 0);
+  const warnN = list.filter(i => i.ok < i.safety).length;
+  $('kOk').textContent = sum('ok'); $('kNg').textContent = sum('ng');
+  $('kWarn').textContent = warnN; $('kWarn').style.color = warnN ? 'var(--ng)' : 'var(--ok)';
+
+  if (!list.length) { $('rows').innerHTML = '<tr><td class="empty" colspan="6">Belum ada data untuk line ini.</td></tr>'; return; }
+  $('rows').innerHTML = list.map(i => {
+    const low = i.ok < i.safety;
+    const max = Math.max(i.total, i.safety, 1);
+    return `<tr data-id="${esc(i.id)}">
+      <td class="id">${esc(i.id)}</td>
+      <td class="r">${i.total}</td>
+      <td class="r safety">${i.safety}</td>
+      <td class="okc"><div class="okrow ${low ? 'low' : ''}"><span class="v">${i.ok}</span>
+        <div class="bar"><i style="width:${i.ok / max * 100}%"></i><b style="left:calc(${i.safety / max * 100}% - 1px)"></b></div></div></td>
+      <td class="r ng">${i.ng}</td>
+      <td><span class="pill ${low ? 'warn' : ''}">${low ? 'Hamono NG &gt; Safety stock' : 'Aman'}</span></td></tr>`;
   }).join('');
 }
 
@@ -230,21 +352,22 @@ function openModal(id) {
   $('mOk').textContent = sel.ok; $('mNg').textContent = sel.ng; $('mSafe').textContent = sel.safety;
   $('user').value = store('user') || ''; $('note').value = ''; $('qty').value = 1;
   $('setOk').value = sel.ok; $('setNg').value = sel.ng; $('err').textContent = '';
-  setAksi('rusak');
+  $('acts').innerHTML = Object.entries(ACTS).map(([k, a]) => `<button data-a="${k}">${a.t}<small>${a.s}</small></button>`).join('');
+  setAksi(sel.ng > 0 ? 'asah' : 'rusak');
   $('modal').classList.add('show');
 }
 function setAksi(a) {
   aksi = a;
   document.querySelectorAll('#acts button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
-  $('qtyBox').style.display = a === 'set' ? 'none' : 'block';
+  $('qtyBox').style.display = (a === 'rusak' || a === 'buang') ? 'block' : 'none';
   $('setBox').style.display = a === 'set' ? 'grid' : 'none';
   preview();
 }
 function calc() {
   const n = Math.floor(Number($('qty').value) || 0);
   let ok = sel.ok, ng = sel.ng, err = '';
-  if (aksi === 'rusak')      { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ok) err = 'Melebihi stok OK (' + sel.ok + ')'; ok -= n; ng += n; }
-  else if (aksi === 'masuk') { if (n < 1) err = 'Jumlah minimal 1'; ok += n; }
+  if (aksi === 'asah')       { if (sel.ng < 1) err = 'Tidak ada hamono NG untuk diasah'; ok = sel.ok + sel.ng; ng = 0; }
+  else if (aksi === 'rusak') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ok) err = 'Melebihi stok OK (' + sel.ok + ')'; ok -= n; ng += n; }
   else if (aksi === 'buang') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ng) err = 'Melebihi stok NG (' + sel.ng + ')'; ng -= n; }
   else { ok = Math.floor(Number($('setOk').value)); ng = Math.floor(Number($('setNg').value)); if (isNaN(ok) || isNaN(ng) || ok < 0 || ng < 0) err = 'Isi OK dan NG dengan angka ≥ 0'; }
   return { ok, ng, err };
@@ -263,14 +386,8 @@ async function save() {
   store('user', user);
   busy = true; $('btnSave').disabled = true; $('btnSave').textContent = 'Menyimpan…'; $('err').textContent = '';
   try {
-    const r = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // hindari preflight CORS
-      body: JSON.stringify({ token: TOKEN, action: 'update', line: sel.line, id: sel.id, aksi,
-        jumlah: $('qty').value, ok: $('setOk').value, ng: $('setNg').value, user, catatan: $('note').value })
-    });
-    const d = await r.json();
-    if (!d.ok) throw new Error(d.error);
+    await post({ action: 'update', line: sel.line, id: sel.id, aksi, jumlah: $('qty').value,
+      ok: $('setOk').value, ng: $('setNg').value, user, catatan: $('note').value });
     $('modal').classList.remove('show');
     toast(`Hamono ${sel.id} tersimpan`);
     await load(true);
@@ -278,37 +395,67 @@ async function save() {
   busy = false; $('btnSave').disabled = false; $('btnSave').textContent = 'Simpan';
 }
 
+/* ---- tambah ID baru ---- */
+function openAdd() {
+  $('aLine').value = curLine || ''; $('aId').value = ''; $('aQty').value = ''; $('aSafe').value = '';
+  $('aUser').value = store('user') || ''; $('aNote').value = ''; $('aErr').textContent = '';
+  $('addModal').classList.add('show');
+}
+async function saveAdd() {
+  if (busy) return;
+  const line = $('aLine').value.trim(), id = $('aId').value.trim(), user = $('aUser').value.trim();
+  const qty = Math.floor(Number($('aQty').value)), safe = Math.floor(Number($('aSafe').value));
+  if (!line || !id) { $('aErr').textContent = 'Isi line dan ID Hamono'; return; }
+  if (isNaN(qty) || qty < 1) { $('aErr').textContent = 'Jumlah set baru minimal 1'; return; }
+  if (isNaN(safe) || safe < 0) { $('aErr').textContent = 'Isi safety stock (boleh 0)'; return; }
+  if (!user) { $('aErr').textContent = 'Isi nama operator'; return; }
+  store('user', user);
+  busy = true; $('aSave').disabled = true; $('aSave').textContent = 'Menyimpan…'; $('aErr').textContent = '';
+  try {
+    const d = await post({ action: 'add', line, id, jumlah: qty, safety: safe, user, catatan: $('aNote').value });
+    curLine = d.line; store('line', curLine);
+    $('addModal').classList.remove('show');
+    toast(`ID ${d.id} ditambahkan`);
+    await load(true);
+  } catch (e) { $('aErr').textContent = 'Gagal menyimpan: ' + e.message; }
+  busy = false; $('aSave').disabled = false; $('aSave').textContent = 'Tambah ID';
+}
+
 /* ---- riwayat ---- */
 async function openLog() {
-  $('logRows').innerHTML = '<tr><td colspan="7" style="padding:14px;text-align:center">Memuat…</td></tr>';
+  $('logRows').innerHTML = '<tr><td colspan="7" style="padding:18px;text-align:center;cursor:default">Memuat…</td></tr>';
   $('logModal').classList.add('show');
   try {
     const d = await api({ action: 'log', line: curLine, limit: 40 });
     if (!d.ok) throw new Error(d.error);
     $('logRows').innerHTML = d.log.length ? d.log.map(l =>
-      `<tr><td>${l.time}</td><td>${l.id}</td><td>${AKSI[l.aksi] || l.aksi}</td><td>${l.jumlah}</td>
-       <td>${l.okBefore}→${l.okAfter}</td><td>${l.ngBefore}→${l.ngAfter}</td><td>${l.user || ''}</td></tr>`).join('')
-      : '<tr><td colspan="7" style="padding:14px;text-align:center">Belum ada riwayat.</td></tr>';
-  } catch (e) { $('logRows').innerHTML = `<tr><td colspan="7" style="padding:14px;text-align:center">Gagal: ${e.message}</td></tr>`; }
+      `<tr><td>${esc(l.time)}</td><td><b>${esc(l.id)}</b></td><td>${esc(AKSI_LOG[l.aksi] || l.aksi)}</td><td>${esc(l.jumlah)}</td>
+       <td>${esc(l.okBefore)} → ${esc(l.okAfter)}</td><td>${esc(l.ngBefore)} → ${esc(l.ngAfter)}</td><td>${esc(l.user)}</td></tr>`).join('')
+      : '<tr><td colspan="7" style="padding:18px;text-align:center">Belum ada riwayat.</td></tr>';
+  } catch (e) { $('logRows').innerHTML = `<tr><td colspan="7" style="padding:18px;text-align:center">Gagal: ${esc(e.message)}</td></tr>`; }
 }
 
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 2200); }
+const anyOpen = () => document.querySelector('.back.show');
 
 /* ---- event ---- */
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openModal(tr.dataset.id); });
-$('lineSel').addEventListener('change', e => { curLine = e.target.value; store('line', curLine); render(); });
+$('lines').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { curLine = b.dataset.l; store('line', curLine); render(); } });
 $('btnRefresh').onclick = () => load(false);
 $('btnLog').onclick = openLog;
+$('btnAdd').onclick = openAdd;
 $('mClose').onclick = () => $('modal').classList.remove('show');
+$('aClose').onclick = () => $('addModal').classList.remove('show');
 $('lClose').onclick = () => $('logModal').classList.remove('show');
 $('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAksi(b.dataset.a); });
 $('plus').onclick = () => { $('qty').value = (Number($('qty').value) || 0) + 1; preview(); };
 $('minus').onclick = () => { $('qty').value = Math.max(1, (Number($('qty').value) || 1) - 1); preview(); };
 ['qty', 'setOk', 'setNg'].forEach(id => $(id).addEventListener('input', preview));
 $('btnSave').onclick = save;
+$('aSave').onclick = saveAdd;
 
 load(false);
-setInterval(() => { if (!$('modal').classList.contains('show')) load(true); }, REFRESH_MS);
+setInterval(() => { if (!anyOpen()) load(true); }, REFRESH_MS);
 </script>
 </body>
 </html>
