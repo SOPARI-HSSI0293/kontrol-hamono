@@ -87,10 +87,8 @@
   .all .col-line { display: table-cell; }
   td.col-line { font-size: 15px; font-weight: 600; white-space: nowrap; }
   tbody tr { cursor: pointer; transition: background .12s; }
-  .all tbody tr { cursor: default; }
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr:hover, tbody tr:active { background: var(--surface2); }
-  .all tbody tr:active { background: none; }
   td.id { font-weight: 700; }
   td.safety { color: var(--safety); }
   td.ng { color: var(--ng); }
@@ -128,7 +126,7 @@
   .acts button small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .acts button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--surface2); }
   label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
-  input[type=text], input[type=number] { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  input[type=text], input[type=number], input[type=date] { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
   input.up { text-transform: uppercase; }
   input::placeholder { color: var(--muted); opacity: .7; }
   .fixed { padding: 11px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); font-size: 17px; font-weight: 700; }
@@ -164,6 +162,31 @@
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 11px 14px 11px 20px; border-radius: 12px; font-size: 15px; font-weight: 600; display: none; z-index: 20; align-items: center; gap: 14px; white-space: nowrap; }
   .toast.show { display: flex; }
   .toast button { border: 1px solid currentColor; background: none; border-radius: 8px; padding: 5px 12px; font-weight: 700; }
+
+  /* grinding */
+  .gstrip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
+  .gstrip b { font-variant-numeric: tabular-nums; }
+  .gbtn { flex: none; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--surface); font-size: 13px; font-weight: 700; }
+  .gbtn:active { background: var(--surface2); }
+  .odchk { margin-top: 8px; font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--surface2); color: var(--muted); }
+  .odchk.good { background: var(--ok-bg); color: var(--ok); }
+  .odchk.bad { background: var(--ng-bg); color: var(--ng); }
+  .stbtn { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-weight: 700; font-size: 15px; }
+  .stbtn small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .stbtn.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--surface2); }
+  .acts button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .gcell { font-size: 14px; white-space: nowrap; }
+  .odv { font-size: 20px; font-weight: 700; line-height: 1.1; }
+  .gm { color: var(--muted); font-size: 12px; }
+  .gt { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; margin-top: 3px; }
+  .gt.blue { background: rgba(37,99,235,.12); color: var(--safety); }
+  .gt.red { background: var(--ng-bg); color: var(--ng); }
+  .gt.amber { background: var(--warn-bg); color: var(--warn); }
+  .gt.green { background: var(--ok-bg); color: var(--ok); }
+  .cur.c4 { grid-template-columns: repeat(4, 1fr); }
+  .cur.c4 b { font-size: 22px; }
+  .hnote { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+  .logt td.bad { color: var(--ng); font-weight: 700; }
 
   @media (max-width: 700px) {
     .wrap { padding: 14px 12px 40px; }
@@ -217,9 +240,9 @@
     <div class="scroll">
       <table id="tbl">
         <thead>
-          <tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th>OK</th><th class="r">NG</th><th>Status</th></tr>
+          <tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th>OK</th><th class="r">NG</th><th>Status</th><th>Grinding</th></tr>
         </thead>
-        <tbody id="rows"><tr><td class="empty" colspan="7">Memuat data…</td></tr></tbody>
+        <tbody id="rows"><tr><td class="empty" colspan="8">Memuat data…</td></tr></tbody>
       </table>
     </div>
     <div class="legend"><span><b></b>Garis = safety stock</span><span id="stamp"></span></div>
@@ -244,8 +267,25 @@
         <div>Safety stock<b id="mSafe" style="color:var(--safety)"></b></div>
       </div>
       <div class="last" id="mLast"></div>
+      <div class="gstrip"><div id="gInfo"></div><button class="gbtn" id="btnHist">History Grinding</button></div>
       <div class="acts" id="acts"></div>
 
+      <div id="grBox" hidden>
+        <label for="gDate" id="gDateLbl">Tanggal</label>
+        <input type="date" id="gDate">
+        <div id="odBox" hidden>
+          <label for="gOd">OD aktual setelah grinding (mm)</label>
+          <input type="number" id="gOd" inputmode="decimal" step="0.01" min="0" placeholder="mis. 331.20">
+          <div class="odchk" id="odChk"></div>
+          <div id="stBox" hidden>
+            <label>Lokasi hamono (OD di bawah minimum)</label>
+            <div class="two">
+              <button type="button" class="stbtn" data-s="SIMPAN">SIMPAN<small>Disimpan di gudang</small></button>
+              <button type="button" class="stbtn" data-s="PAKAI">PAKAI<small>Ada di area produksi</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div id="qtyBox">
         <label for="qty">Jumlah</label>
         <div class="stepper">
@@ -307,6 +347,14 @@
   </div>
 </div>
 
+<!-- Modal History Grinding -->
+<div class="back" id="histModal">
+  <div class="sheet" style="max-width:640px" role="dialog" aria-modal="true">
+    <header><b>History Grinding</b><button class="x" id="hClose" aria-label="Tutup">×</button></header>
+    <div class="body" id="hBody"></div>
+  </div>
+</div>
+
 <!-- Konfirmasi -->
 <div class="back" id="confirm">
   <div class="sheet" role="alertdialog" aria-modal="true">
@@ -340,16 +388,22 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const lineName = c => c === 'ALL' ? 'All Line' : (LINES.find(l => l.code === c) || { name: c }).name;
 const lineIdx = c => { const i = LINES.findIndex(l => l.code === c); return i < 0 ? 99 : i; };
 const validLine = c => c === 'ALL' || LINES.some(l => l.code === c);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtD = s => s ? s.split('-').reverse().join('/') : '–';
+const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+const f2 = n => Number(n).toFixed(2);
+const LOKASI = { SIMPAN: 'Gudang (SIMPAN)', PAKAI: 'Area produksi (PAKAI)' };
 
 const ACTS = {
-  asah:  { t: 'Hasil asah',     s: 'Semua NG kembali jadi OK' },
+  kirim:  { t: 'Kirim ke vendor',    s: 'Catat tanggal keluar grinding' },
+  terima: { t: 'Terima dari vendor', s: 'Tanggal masuk + OD aktual' },
   rusak: { t: 'Jadi NG',        s: 'OK berkurang, NG bertambah' },
   buang: { t: 'Buang NG',       s: 'NG scrap / keluar dari stok' },
   set:   { t: 'Koreksi manual', s: 'Isi ulang OK & NG' }
 };
 const AKSI_LOG = { asah: 'Hasil asah', rusak: 'Jadi NG', buang: 'Buang NG', set: 'Koreksi', tambah: 'ID baru', masuk: 'Masuk OK', undo: 'Dibatalkan' };
 
-let items = [], curLine = null, sel = null, aksi = 'asah', busy = false, onlyWarn = false, confirmFn = null, toastTimer = null;
+let items = [], curLine = null, sel = null, aksi = 'kirim', gStat = null, histCtx = null, busy = false, onlyWarn = false, confirmFn = null, toastTimer = null;
 
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
 
@@ -384,7 +438,7 @@ async function load(silent) {
     items = d.items; render();
     $('stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
-    if (!silent) $('rows').innerHTML = `<tr><td class="empty" colspan="7">Gagal memuat data: ${esc(e.message)}.<br>Periksa koneksi, lalu ketuk tombol muat ulang.</td></tr>`;
+    if (!silent) $('rows').innerHTML = `<tr><td class="empty" colspan="8">Gagal memuat data: ${esc(e.message)}.<br>Periksa koneksi, lalu ketuk tombol muat ulang.</td></tr>`;
     $('stamp').textContent = 'Offline';
   }
 }
@@ -402,7 +456,7 @@ function render() {
   const all = curLine === 'ALL';
   $('lineTitle').textContent = lineName(curLine);
   $('roTag').hidden = !all; $('btnAdd').hidden = all; $('filterBox').hidden = !all;
-  $('hint').hidden = all; $('tbl').classList.toggle('all', all);
+  $('hint').textContent = all ? 'Ketuk baris untuk melihat history grinding.' : 'Ketuk baris ID Hamono untuk memperbarui data atau melihat history grinding.'; $('tbl').classList.toggle('all', all);
   $('chipWarn').classList.toggle('on', onlyWarn);
 
   let list = items.filter(i => (all ? LINES.some(l => l.code === i.line) : i.line === curLine));
@@ -414,7 +468,7 @@ function render() {
   if (all && onlyWarn) list = list.filter(i => i.ok < i.safety);
 
   if (!list.length) {
-    $('rows').innerHTML = `<tr><td class="empty" colspan="7">${all && onlyWarn ? 'Tidak ada ID di bawah safety stock.' : all ? 'Belum ada data.' : 'Belum ada ID untuk ' + esc(lineName(curLine)) + '. Tambahkan lewat tombol “ID baru”.'}</td></tr>`;
+    $('rows').innerHTML = `<tr><td class="empty" colspan="8">${all && onlyWarn ? 'Tidak ada ID di bawah safety stock.' : all ? 'Belum ada data.' : 'Belum ada ID untuk ' + esc(lineName(curLine)) + '. Tambahkan lewat tombol “ID baru”.'}</td></tr>`;
     return;
   }
   $('rows').innerHTML = list.map(i => {
@@ -427,7 +481,8 @@ function render() {
       <td class="okc"><div class="okrow ${low ? 'low' : ''}"><span class="v">${i.ok}</span>
         <div class="bar"><i style="width:${i.ok / max * 100}%"></i><b style="left:calc(${i.safety / max * 100}% - 1px)"></b></div></div></td>
       <td class="r ng">${i.ng}</td>
-      <td><span class="pill ${low ? 'warn' : ''}">${low ? 'Hamono NG &gt; Safety stock' : 'Aman'}</span></td></tr>`;
+      <td><span class="pill ${low ? 'warn' : ''}">${low ? 'Hamono NG &gt; Safety stock' : 'Aman'}</span></td>
+      <td class="gcell">${grCell(i)}</td></tr>`;
   }).join('');
 }
 
@@ -449,29 +504,74 @@ function openModal(line, id) {
   $('user').value = store('user') || ''; $('note').value = ''; $('qty').value = 1;
   $('setOk').value = sel.ok; $('setNg').value = sel.ng; $('err').textContent = '';
   $('acts').innerHTML = Object.entries(ACTS).map(([k, a]) => `<button data-a="${k}">${a.t}<small>${a.s}</small></button>`).join('');
-  setAksi(sel.ng > 0 ? 'asah' : 'rusak');
+  gStat = null; $('gDate').value = today(); $('gOd').value = '';
+  fillGrStrip();
+  setAksi(sel.grOpen ? 'terima' : (sel.ng > 0 ? 'kirim' : 'rusak'));
   $('modal').classList.add('show');
+}
+function grCell(i) {
+  if (i.grOpen) return `<span class="gt blue">Di vendor · ${dayDiff(i.grOpen, today())} hari</span>`;
+  if (!i.grCount) return '<span class="gm">–</span>';
+  const sisa = i.odLast - i.odMin;
+  let tag = '';
+  if (i.grStat === 'SIMPAN') tag = '<span class="gt amber">Di gudang</span>';
+  else if (sisa < 0) tag = '<span class="gt red">Produksi · di bawah min</span>';
+  else if (i.grEst != null && i.grEst <= 1) tag = '<span class="gt amber">Hampir batas</span>';
+  return `<div class="odv">${f2(i.odLast)}</div><div class="gm">sisa ${f2(sisa)} mm</div>${tag}`;
+}
+function fillGrStrip() {
+  const g = $('gInfo');
+  if (sel.grOpen) g.innerHTML = `<b>Di vendor</b> sejak ${fmtD(sel.grOpen)} (${dayDiff(sel.grOpen, today())} hari)`;
+  else if (sel.grCount) g.innerHTML = `OD terakhir <b>${f2(sel.odLast)}</b> · min ${f2(sel.odMin)} · sisa <b>${f2(sel.odLast - sel.odMin)}</b> mm`;
+  else g.innerHTML = `OD minimum <b>${f2(sel.odMin)}</b> · belum ada data grinding`;
 }
 function setAksi(a) {
   aksi = a;
   document.querySelectorAll('#acts button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
   $('qtyBox').style.display = (a === 'rusak' || a === 'buang') ? 'block' : 'none';
   $('setBox').style.display = a === 'set' ? 'grid' : 'none';
-  preview();
+  $('grBox').hidden = !(a === 'kirim' || a === 'terima');
+  $('odBox').hidden = a !== 'terima';
+  $('gDateLbl').textContent = a === 'kirim' ? 'Tanggal keluar (kirim ke vendor)' : 'Tanggal masuk (terima dari vendor)';
+  odCheck(); preview();
+}
+function odCheck() {
+  const box = $('odChk'), st = $('stBox');
+  if (aksi !== 'terima') { st.hidden = true; return; }
+  const od = parseFloat($('gOd').value);
+  if (isNaN(od)) { box.className = 'odchk'; box.innerHTML = `OD minimum ${esc(lineName(sel.line))}: <b>${f2(sel.odMin)}</b>`; st.hidden = true; return; }
+  const diff = od - sel.odMin;
+  if (diff < 0) { box.className = 'odchk bad'; box.innerHTML = `Di bawah OD minimum (${f2(sel.odMin)}) sebesar <b>${f2(-diff)}</b> mm`; st.hidden = false; }
+  else { box.className = 'odchk good'; box.innerHTML = `Di atas OD minimum, sisa <b>${f2(diff)}</b> mm`; st.hidden = true; gStat = null; }
+  document.querySelectorAll('.stbtn').forEach(b => b.classList.toggle('on', b.dataset.s === gStat));
 }
 function calc() {
   const n = Math.floor(Number($('qty').value) || 0);
-  let ok = sel.ok, ng = sel.ng, err = '';
-  if (aksi === 'asah')       { if (sel.ng < 1) err = 'Tidak ada hamono NG untuk diasah'; ok = sel.ok + sel.ng; ng = 0; }
+  let ok = sel.ok, ng = sel.ng, err = '', od = null, status = '';
+  if (aksi === 'kirim') {
+    if (sel.grOpen) err = 'ID ini masih di vendor sejak ' + fmtD(sel.grOpen) + '. Pilih “Terima dari vendor”.';
+    else if (!$('gDate').value) err = 'Isi tanggal keluar';
+  } else if (aksi === 'terima') {
+    od = parseFloat($('gOd').value);
+    if (!sel.grOpen) err = 'Belum ada data kirim ke vendor untuk ID ini. Pilih “Kirim ke vendor” dulu.';
+    else if (!$('gDate').value) err = 'Isi tanggal masuk';
+    else if ($('gDate').value < sel.grOpen) err = 'Tanggal masuk lebih awal dari tanggal keluar (' + fmtD(sel.grOpen) + ')';
+    else if (isNaN(od) || od <= 0) err = 'Isi OD aktual (mm)';
+    else if (od < sel.odMin && !gStat) err = 'OD di bawah minimum: pilih lokasi SIMPAN (gudang) atau PAKAI (produksi)';
+    if (!err) { status = od < sel.odMin ? gStat : 'PAKAI'; ok = sel.ok + sel.ng; ng = 0; }
+  }
   else if (aksi === 'rusak') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ok) err = 'Melebihi stok OK (' + sel.ok + ')'; ok -= n; ng += n; }
   else if (aksi === 'buang') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ng) err = 'Melebihi stok NG (' + sel.ng + ')'; ng -= n; }
   else { ok = Math.floor(Number($('setOk').value)); ng = Math.floor(Number($('setNg').value)); if (isNaN(ok) || isNaN(ng) || ok < 0 || ng < 0) err = 'Isi OK dan NG dengan angka ≥ 0'; }
-  return { ok, ng, err };
+  return { ok, ng, err, od, status };
 }
 function preview() {
   if (!sel) return;
   const c = calc();
-  $('preview').innerHTML = c.err ? `<span style="color:var(--ng)">${c.err}</span>` : `Hasil: OK <b>${c.ok}</b> · NG <b>${c.ng}</b> · Total <b>${c.ok + c.ng}</b>`;
+  if (c.err) { $('preview').innerHTML = `<span style="color:var(--ng)">${c.err}</span>`; return; }
+  if (aksi === 'kirim') $('preview').innerHTML = `Tercatat keluar <b>${fmtD($('gDate').value)}</b>. Stok OK/NG tidak berubah.`;
+  else if (aksi === 'terima') $('preview').innerHTML = `OD <b>${f2(c.od)}</b> · ${LOKASI[c.status]} · Hasil: OK <b>${c.ok}</b> · NG <b>${c.ng}</b>`;
+  else $('preview').innerHTML = `Hasil: OK <b>${c.ok}</b> · NG <b>${c.ng}</b> · Total <b>${c.ok + c.ng}</b>`;
 }
 function ba(label, from, to) { return `<div><small>${label}</small><span>${from} →</span> <b>${to}</b></div>`; }
 function review() {
@@ -480,29 +580,122 @@ function review() {
   const user = $('user').value.trim();
   if (!user) { $('err').textContent = 'Isi nama operator'; return; }
   $('err').textContent = '';
-  const totalNew = c.ok + c.ng;
-  const warn = aksi === 'set' && totalNew !== sel.total
-    ? `<div class="warnbox">Total berubah dari ${sel.total} menjadi ${totalNew}. Pastikan ini koreksi hitungan, bukan penambahan hamono.</div>` : '';
-  ask('Periksa sebelum menyimpan',
-    `<div class="who">${esc(lineName(sel.line))} · Hamono ${esc(sel.id)}</div>
-     <div class="ba">${ba('OK', sel.ok, c.ok)}${ba('NG', sel.ng, c.ng)}</div>
-     <div class="meta">Aksi: <b>${ACTS[aksi].t}</b><br>Operator: <b>${esc(user)}</b></div>${warn}`,
-    'Ya, simpan', save);
+  const who = `<div class="who">${esc(lineName(sel.line))} · Hamono ${esc(sel.id)}</div>`;
+  let html;
+  if (aksi === 'kirim') {
+    html = `${who}<div class="ba"><div><small>Tanggal keluar</small><b style="font-size:24px">${fmtD($('gDate').value)}</b></div><div><small>Dikirim ke</small><b style="font-size:24px">Vendor</b></div></div>
+      <div class="meta">Operator: <b>${esc(user)}</b><br>Stok OK/NG tidak berubah selama di vendor; setelah diterima semua jadi OK.</div>`;
+  } else if (aksi === 'terima') {
+    let warn = '';
+    if (sel.odLast != null && c.od > sel.odLast) warn += `<div class="warnbox">OD ${f2(c.od)} lebih besar dari grinding sebelumnya (${f2(sel.odLast)}). Setelah grinding OD seharusnya turun. Periksa lagi angkanya.</div>`;
+    else if (sel.odLast != null && sel.odLast - c.od > 3) warn += `<div class="warnbox">OD turun ${f2(sel.odLast - c.od)} mm dari grinding sebelumnya (${f2(sel.odLast)}). Pastikan angkanya benar.</div>`;
+    if (c.od < sel.odMin) warn += `<div class="warnbox">OD di bawah minimum (${f2(sel.odMin)}). Hamono dicatat di ${c.status === 'SIMPAN' ? 'gudang (SIMPAN)' : 'area produksi (PAKAI)'}.</div>`;
+    html = `${who}<div class="ba"><div><small>OD aktual (min ${f2(sel.odMin)})</small><b>${f2(c.od)}</b></div><div><small>Lokasi</small><b style="font-size:22px">${c.status === 'SIMPAN' ? 'Gudang' : 'Produksi'}</b></div></div>
+      <div class="ba">${ba('OK', sel.ok, c.ok)}${ba('NG', sel.ng, c.ng)}</div>
+      <div class="meta">Tanggal masuk: <b>${fmtD($('gDate').value)}</b> · keluar ${fmtD(sel.grOpen)}<br>Operator: <b>${esc(user)}</b></div>${warn}`;
+  } else {
+    const totalNew = c.ok + c.ng;
+    const warn = aksi === 'set' && totalNew !== sel.total
+      ? `<div class="warnbox">Total berubah dari ${sel.total} menjadi ${totalNew}. Pastikan ini koreksi hitungan, bukan penambahan hamono.</div>` : '';
+    html = `${who}<div class="ba">${ba('OK', sel.ok, c.ok)}${ba('NG', sel.ng, c.ng)}</div>
+      <div class="meta">Aksi: <b>${ACTS[aksi].t}</b><br>Operator: <b>${esc(user)}</b></div>${warn}`;
+  }
+  ask('Periksa sebelum menyimpan', html, 'Ya, simpan', save);
 }
 async function save() {
   if (busy) return;
   const c = calc(), user = $('user').value.trim();
   store('user', user);
-  const line = sel.line, id = sel.id;
+  const line = sel.line, id = sel.id, isGr = aksi === 'kirim' || aksi === 'terima';
   busy = true; $('btnSave').disabled = true; $('btnSave').textContent = 'Menyimpan…'; $('err').textContent = '';
   try {
-    await post({ action: 'update', line, id, aksi, jumlah: $('qty').value, ok: $('setOk').value, ng: $('setNg').value, user, catatan: $('note').value });
+    if (aksi === 'kirim') await post({ action: 'gkirim', line, id, tgl: $('gDate').value, user, catatan: $('note').value });
+    else if (aksi === 'terima') await post({ action: 'gterima', line, id, gid: sel.grOpenId, tgl: $('gDate').value, od: c.od, status: gStat || '', user, catatan: $('note').value });
+    else await post({ action: 'update', line, id, aksi, jumlah: $('qty').value, ok: $('setOk').value, ng: $('setNg').value, user, catatan: $('note').value });
     $('modal').classList.remove('show');
-    toast(`Hamono ${id} tersimpan`, { label: 'Batalkan', fn: () => undo(line, id) });
+    toast(`Hamono ${id} tersimpan`, { label: 'Batalkan', fn: () => isGr ? grUndo(line, id, false) : undo(line, id) });
     await load(true);
   } catch (e) { $('err').textContent = 'Gagal menyimpan: ' + e.message; }
   busy = false; $('btnSave').disabled = false; $('btnSave').textContent = 'Periksa & simpan';
 }
+
+/* ---- History Grinding ---- */
+function chartSvg(done, min) {
+  if (!done.length) return '<div class="meta" style="padding:10px 0">Belum ada hasil grinding yang tercatat.</div>';
+  const pts0 = done.slice(-12), W = 460, H = 190, L = 46, R = 14, T = 20, B = 30;
+  const ods = pts0.map(r => r.od).concat([min]);
+  let lo = Math.min(...ods), hi = Math.max(...ods);
+  const pad = Math.max((hi - lo) * 0.2, 0.3); lo -= pad; hi += pad;
+  const x = i => pts0.length === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (pts0.length - 1);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const ym = y(min).toFixed(1);
+  let g = `<line x1="${L}" y1="${ym}" x2="${W - R}" y2="${ym}" stroke="var(--ng)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="${L - 6}" y="${(+ym + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--ng)">${f2(min)}</text>`;
+  if (pts0.length > 1) g += `<polyline points="${pts0.map((r, i) => x(i).toFixed(1) + ',' + y(r.od).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  pts0.forEach((r, i) => {
+    g += `<circle cx="${x(i).toFixed(1)}" cy="${y(r.od).toFixed(1)}" r="5" fill="${r.od < min ? 'var(--ng)' : 'var(--ok)'}" stroke="var(--surface)" stroke-width="2"/>
+      <text x="${x(i).toFixed(1)}" y="${(y(r.od) - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${f2(r.od)}</text>
+      <text x="${x(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmtD(r.inn).slice(0, 5)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Grafik OD aktual tiap grinding dibanding OD minimum">${g}</svg>`;
+}
+async function openHist(line, id, ro) {
+  histCtx = { line, id, ro, open: false };
+  $('hBody').innerHTML = '<div class="meta" style="padding:20px 0">Memuat…</div>';
+  $('histModal').classList.add('show');
+  try {
+    const d = await api({ action: 'grinding', line, id });
+    if (!d.ok) throw new Error(d.error);
+    renderHist(d);
+  } catch (e) { $('hBody').innerHTML = `<div class="meta" style="padding:20px 0">Gagal memuat: ${esc(e.message)}</div>`; }
+}
+function renderHist(d) {
+  const { line, id, ro } = histCtx, min = d.odMin, recs = d.recs;
+  const done = recs.filter(r => r.inn && r.od != null), open = recs.find(r => !r.inn), last = done[done.length - 1];
+  histCtx.open = !!open;
+  let est = '–', drop = null;
+  if (done.length >= 2) {
+    drop = (done[0].od - last.od) / (done.length - 1);
+    if (last.od < min) est = '0×';
+    else if (drop > 0) est = '± ' + Math.floor((last.od - min) / drop) + '×';
+  }
+  const sisa = last ? last.od - min : null;
+  const rows = recs.slice().reverse().map(r => {
+    const isOpen = !r.inn, days = dayDiff(r.out, isOpen ? today() : r.inn), bad = r.od != null && r.od < r.odMin;
+    const st = isOpen ? '<span class="gt blue">Di vendor</span>' : r.stat === 'SIMPAN' ? '<span class="gt amber">SIMPAN · gudang</span>' : '<span class="gt green">PAKAI · produksi</span>';
+    return `<tr><td>${esc(r.gid)}</td><td>${fmtD(r.out)}</td><td>${isOpen ? '–' : fmtD(r.inn)}</td><td>${days}${isOpen ? '…' : ''}</td><td class="${bad ? 'bad' : ''}">${r.od == null ? '–' : f2(r.od)}</td><td>${st}</td></tr>`;
+  }).join('');
+  $('hBody').innerHTML = `
+    <div class="who">${esc(lineName(line))} · Hamono ${esc(id)}</div>
+    <div class="cur c4">
+      <div>OD terakhir<b>${last ? f2(last.od) : '–'}</b></div>
+      <div>OD minimum<b style="color:var(--ng)">${f2(min)}</b></div>
+      <div>Sisa<b style="color:${sisa != null && sisa < 0 ? 'var(--ng)' : 'var(--ok)'}">${sisa == null ? '–' : f2(sisa)}</b></div>
+      <div>Sisa grinding<b>${est}</b></div>
+    </div>
+    ${drop != null && drop > 0 ? `<div class="hnote">Estimasi dari rata-rata susut ${f2(drop)} mm per grinding (${done.length} data). Hanya perkiraan.</div>` : '<div class="hnote">Estimasi sisa grinding muncul setelah ada minimal 2 hasil grinding.</div>'}
+    ${chartSvg(done, min)}
+    <div class="scroll" style="margin-top:8px"><table class="logt"><thead><tr><th>ID</th><th>Keluar</th><th>Masuk</th><th>Hari</th><th>OD aktual</th><th>Lokasi</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" style="padding:18px;text-align:center">Belum ada data grinding.</td></tr>'}</tbody></table></div>
+    ${!ro && recs.length ? `<button class="link" id="hUndo">${open ? 'Batalkan kirim ke vendor' : 'Batalkan penerimaan grinding terakhir'}</button>` : ''}`;
+}
+function reviewGrUndo() {
+  const { line, id, open } = histCtx;
+  ask(open ? 'Batalkan kirim ke vendor?' : 'Batalkan penerimaan terakhir?',
+    `<div class="who">${esc(lineName(line))} · Hamono ${esc(id)}</div>
+     <div class="meta">${open ? 'Catatan kirim ke vendor dihapus.' : 'Tanggal masuk dan OD grinding terakhir dihapus. Jika penerimaan itu mengubah stok, stok dikembalikan (hanya jika belum berubah lagi).'}</div>`,
+    'Ya, batalkan', () => grUndo(line, id, true));
+}
+async function grUndo(line, id, refresh) {
+  if (busy) return; busy = true;
+  try {
+    await post({ action: 'gundo', line, id, user: store('user') || '' });
+    toast('Grinding dibatalkan'); await load(true);
+    if (refresh) { busy = false; await openHist(line, id, false); }
+  } catch (e) { toast('Gagal membatalkan: ' + e.message); }
+  busy = false;
+}
+
 async function undo(line, id) {
   if (busy) return; busy = true;
   try { await post({ action: 'undo', line, id, user: store('user') || '' }); toast('Update dibatalkan'); await load(true); }
@@ -576,7 +769,7 @@ const anyOpen = () => document.querySelector('.back.show');
 
 /* ---- event ---- */
 $('cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLine(b.dataset.l); });
-$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr && curLine !== 'ALL') openModal(tr.dataset.l, tr.dataset.id); });
+$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; if (curLine === 'ALL') openHist(tr.dataset.l, tr.dataset.id, true); else openModal(tr.dataset.l, tr.dataset.id); });
 $('btnSwitch').onclick = () => ask('Ganti line tablet ini?',
   `<div class="meta">Tablet ini sekarang menampilkan <b>${esc(lineName(curLine))}</b>. Pastikan Anda memilih line yang benar setelah ini.</div>`,
   'Ya, ganti line', () => setLine(null));
@@ -590,7 +783,12 @@ $('lClose').onclick = () => $('logModal').classList.remove('show');
 $('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAksi(b.dataset.a); });
 $('plus').onclick = () => { $('qty').value = (Number($('qty').value) || 0) + 1; preview(); };
 $('minus').onclick = () => { $('qty').value = Math.max(1, (Number($('qty').value) || 1) - 1); preview(); };
-['qty', 'setOk', 'setNg'].forEach(id => $(id).addEventListener('input', preview));
+['qty', 'setOk', 'setNg', 'gDate'].forEach(id => $(id).addEventListener('input', preview));
+$('gOd').addEventListener('input', () => { odCheck(); preview(); });
+document.querySelectorAll('.stbtn').forEach(b => b.onclick = () => { gStat = b.dataset.s; odCheck(); preview(); });
+$('btnHist').onclick = () => openHist(sel.line, sel.id, false);
+$('hClose').onclick = () => $('histModal').classList.remove('show');
+$('hBody').addEventListener('click', e => { if (e.target.id === 'hUndo') reviewGrUndo(); });
 $('btnSave').onclick = review;
 $('btnUndo').onclick = reviewUndo;
 $('aSave').onclick = reviewAdd;
