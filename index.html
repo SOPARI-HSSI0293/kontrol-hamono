@@ -126,7 +126,7 @@
   .acts button small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .acts button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--surface2); }
   label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
-  input[type=text], input[type=number], input[type=date] { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  input[type=text], input[type=number], input[type=date], input[type=password] { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
   input.up { text-transform: uppercase; }
   input::placeholder { color: var(--muted); opacity: .7; }
   .fixed { padding: 11px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); font-size: 17px; font-weight: 700; }
@@ -162,6 +162,25 @@
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 11px 14px 11px 20px; border-radius: 12px; font-size: 15px; font-weight: 600; display: none; z-index: 20; align-items: center; gap: 14px; white-space: nowrap; }
   .toast.show { display: flex; }
   .toast button { border: 1px solid currentColor; background: none; border-radius: 8px; padding: 5px 12px; font-weight: 700; }
+
+  /* menu grinding, foto */
+  .ophint { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .phb { display: flex; gap: 8px; margin-top: 4px; }
+  .phb button { flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; }
+  .phb button:active { background: var(--surface2); }
+  .phlist { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .ph { position: relative; width: 84px; height: 84px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 99px; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 16px; line-height: 1; }
+  .pvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .pv { border-radius: 12px; background: var(--surface2); min-height: 120px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; overflow: hidden; }
+  .pv img { width: 100%; display: block; }
+  .fbtn { padding: 5px 12px; font-size: 12px; }
+  .gmt { width: 100%; border-collapse: collapse; }
+  .gmt td { font-size: 20px; padding: 12px 14px; font-variant-numeric: tabular-nums; }
+  .gmt td.id { font-weight: 700; }
+  .gmt td.okv { color: var(--ok); }
+  .gmt tbody tr:hover { background: var(--surface2); }
 
   /* grinding */
   .gstrip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
@@ -221,6 +240,7 @@
     </div>
     <div class="actions">
       <button class="btn primary" id="btnAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>ID baru</span></button>
+      <button class="btn" id="btnGM"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Grinding</span></button>
       <button class="btn" id="btnLog"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg><span>Riwayat</span></button>
       <button class="btn icon" id="btnRefresh" aria-label="Muat ulang"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
       <button class="btn icon" id="btnTheme" aria-label="Ganti tema"><svg viewBox="0 0 24 24" id="themeIcon"></svg></button>
@@ -256,6 +276,22 @@
   </ul>
 </div>
 
+<!-- Menu Grinding -->
+<div class="back" id="gmModal">
+  <div class="sheet" style="max-width:980px" role="dialog" aria-modal="true">
+    <header><b id="gmTitle">Grinding</b><button class="x" id="gmClose" aria-label="Tutup">×</button></header>
+    <div class="body" style="padding:8px 0 0">
+      <div class="scroll">
+        <table class="gmt" id="gmTbl">
+          <thead><tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th class="r">OK</th><th class="r">NG</th><th>Grinding</th><th>Tanggal Grinding terakhir</th></tr></thead>
+          <tbody id="gmRows"></tbody>
+        </table>
+      </div>
+      <div class="hnote" style="padding:6px 18px 16px" id="gmHint"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal update -->
 <div class="back" id="modal">
   <div class="sheet" role="dialog" aria-modal="true">
@@ -269,6 +305,7 @@
       <div class="last" id="mLast"></div>
       <div class="gstrip"><div id="gInfo"></div><button class="gbtn" id="btnHist">History Grinding</button></div>
       <div class="acts" id="acts"></div>
+      <div class="ophint" id="opHint" hidden>Catat hamono yang rusak: jumlah yang dipilih pindah dari OK ke NG.</div>
 
       <div id="grBox" hidden>
         <label for="gDate" id="gDateLbl">Tanggal</label>
@@ -284,7 +321,20 @@
               <button type="button" class="stbtn" data-s="PAKAI">PAKAI<small>Ada di area produksi</small></button>
             </div>
           </div>
+          <label>Qty setelah grinding <span id="rTotLbl" style="opacity:.8"></span></label>
+          <div class="two">
+            <div><label for="rOk" style="margin-top:0">OK</label><input type="number" id="rOk" inputmode="numeric" min="0"></div>
+            <div><label for="rNg" style="margin-top:0">NG</label><input type="number" id="rNg" inputmode="numeric" min="0"></div>
+          </div>
+          <div class="hnote">Default semua OK. Ubah jika ada hamono yang gagal grinding (NG). OK + NG selalu sama dengan total.</div>
         </div>
+      </div>
+      <div id="phBox" hidden>
+        <label>Foto <span id="phCount" style="opacity:.8"></span></label>
+        <div class="phb"><button type="button" id="btnCam">Ambil foto</button><button type="button" id="btnGal">Pilih dari galeri</button></div>
+        <div class="phlist" id="phList"></div>
+        <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fGal" accept="image/*" multiple hidden>
       </div>
       <div id="qtyBox">
         <label for="qty">Jumlah</label>
@@ -325,6 +375,8 @@
         <div><label for="aQty">Jumlah set baru</label><input type="number" id="aQty" inputmode="numeric" min="1" placeholder="0"></div>
         <div><label for="aSafe">Safety stock</label><input type="number" id="aSafe" inputmode="numeric" min="0" placeholder="0"></div>
       </div>
+      <label for="aToken">Token admin</label>
+      <input type="password" id="aToken" placeholder="Token rahasia dari admin" autocomplete="off">
       <label for="aUser">Nama operator</label>
       <input type="text" id="aUser" placeholder="Nama Anda">
       <label for="aNote">Catatan (opsional)</label>
@@ -352,6 +404,14 @@
   <div class="sheet" style="max-width:640px" role="dialog" aria-modal="true">
     <header><b>History Grinding</b><button class="x" id="hClose" aria-label="Tutup">×</button></header>
     <div class="body" id="hBody"></div>
+  </div>
+</div>
+
+<!-- Viewer foto -->
+<div class="back" id="phModal">
+  <div class="sheet" style="max-width:640px" role="dialog" aria-modal="true">
+    <header><b id="pvTitle">Foto</b><button class="x" id="pvClose" aria-label="Tutup">×</button></header>
+    <div class="body" id="pvBody"></div>
   </div>
 </div>
 
@@ -396,14 +456,14 @@ const LOKASI = { SIMPAN: 'Gudang (SIMPAN)', PAKAI: 'Area produksi (PAKAI)' };
 
 const ACTS = {
   kirim:  { t: 'Kirim ke vendor',    s: 'Catat tanggal keluar grinding' },
-  terima: { t: 'Terima dari vendor', s: 'Tanggal masuk + OD aktual' },
+  terima: { t: 'Terima dari vendor', s: 'Tanggal masuk, OD, Qty OK/NG' },
   rusak: { t: 'Jadi NG',        s: 'OK berkurang, NG bertambah' },
   buang: { t: 'Buang NG',       s: 'NG scrap / keluar dari stok' },
   set:   { t: 'Koreksi manual', s: 'Isi ulang OK & NG' }
 };
 const AKSI_LOG = { asah: 'Hasil asah', rusak: 'Jadi NG', buang: 'Buang NG', set: 'Koreksi', tambah: 'ID baru', masuk: 'Masuk OK', undo: 'Dibatalkan' };
 
-let items = [], curLine = null, sel = null, aksi = 'kirim', gStat = null, histCtx = null, busy = false, onlyWarn = false, confirmFn = null, toastTimer = null;
+let items = [], curLine = null, sel = null, aksi = 'kirim', gStat = null, histCtx = null, histRecs = [], modalMode = 'op', photos = [], busy = false, onlyWarn = false, confirmFn = null, toastTimer = null;
 
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
 
@@ -435,7 +495,7 @@ async function load(silent) {
   try {
     const d = await api({ action: 'data' });
     if (!d.ok) throw new Error(d.error);
-    items = d.items; render();
+    items = d.items; render(); if ($('gmModal').classList.contains('show')) renderGM();
     $('stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     if (!silent) $('rows').innerHTML = `<tr><td class="empty" colspan="8">Gagal memuat data: ${esc(e.message)}.<br>Periksa koneksi, lalu ketuk tombol muat ulang.</td></tr>`;
@@ -495,7 +555,8 @@ $('cNo').onclick = () => $('confirm').classList.remove('show');
 $('cYes').onclick = () => { const f = confirmFn; $('confirm').classList.remove('show'); if (f) f(); };
 
 /* ---- modal update ---- */
-function openModal(line, id) {
+function openModal(line, id, mode) {
+  modalMode = mode || 'op';
   sel = items.find(i => i.line === line && i.id === id);
   if (!sel) return;
   $('mTitle').textContent = `${lineName(sel.line)} · Hamono ${sel.id}`;
@@ -503,10 +564,13 @@ function openModal(line, id) {
   $('mLast').textContent = sel.lastUpdate ? `Update terakhir: ${sel.lastUpdate}${sel.updatedBy ? ' oleh ' + sel.updatedBy : ''}` : 'Belum pernah diupdate dari aplikasi';
   $('user').value = store('user') || ''; $('note').value = ''; $('qty').value = 1;
   $('setOk').value = sel.ok; $('setNg').value = sel.ng; $('err').textContent = '';
-  $('acts').innerHTML = Object.entries(ACTS).map(([k, a]) => `<button data-a="${k}">${a.t}<small>${a.s}</small></button>`).join('');
+  const keys = modalMode === 'gr' ? ['kirim', 'terima', 'buang', 'set'] : ['rusak'];
+  $('acts').innerHTML = keys.map(k => `<button data-a="${k}">${ACTS[k].t}<small>${ACTS[k].s}</small></button>`).join('');
+  $('acts').hidden = keys.length < 2; $('opHint').hidden = keys.length > 1;
+  photos = []; renderPhotos();
   gStat = null; $('gDate').value = today(); $('gOd').value = '';
   fillGrStrip();
-  setAksi(sel.grOpen ? 'terima' : (sel.ng > 0 ? 'kirim' : 'rusak'));
+  setAksi(modalMode === 'gr' ? (sel.grOpen ? 'terima' : 'kirim') : 'rusak');
   $('modal').classList.add('show');
 }
 function grCell(i) {
@@ -532,8 +596,19 @@ function setAksi(a) {
   $('setBox').style.display = a === 'set' ? 'grid' : 'none';
   $('grBox').hidden = !(a === 'kirim' || a === 'terima');
   $('odBox').hidden = a !== 'terima';
+  $('phBox').hidden = !(a === 'kirim' || a === 'terima');
+  photos = []; renderPhotos();
   $('gDateLbl').textContent = a === 'kirim' ? 'Tanggal keluar (kirim ke vendor)' : 'Tanggal masuk (terima dari vendor)';
+  if (a === 'terima') resetRcv();
   odCheck(); preview();
+}
+function resetRcv() { $('rOk').value = sel.total; $('rNg').value = 0; $('rTotLbl').textContent = '(total ' + sel.total + ')'; }
+function linkRcv(which) {
+  const t = sel.total; let v = Math.floor(Number($(which === 'ok' ? 'rOk' : 'rNg').value));
+  if (isNaN(v)) { preview(); return; }
+  v = Math.max(0, Math.min(t, v));
+  if (which === 'ok') { $('rOk').value = v; $('rNg').value = t - v; } else { $('rNg').value = v; $('rOk').value = t - v; }
+  preview();
 }
 function odCheck() {
   const box = $('odChk'), st = $('stBox');
@@ -558,7 +633,12 @@ function calc() {
     else if ($('gDate').value < sel.grOpen) err = 'Tanggal masuk lebih awal dari tanggal keluar (' + fmtD(sel.grOpen) + ')';
     else if (isNaN(od) || od <= 0) err = 'Isi OD aktual (mm)';
     else if (od < sel.odMin && !gStat) err = 'OD di bawah minimum: pilih lokasi SIMPAN (gudang) atau PAKAI (produksi)';
-    if (!err) { status = od < sel.odMin ? gStat : 'PAKAI'; ok = sel.ok + sel.ng; ng = 0; }
+    if (!err) {
+      status = od < sel.odMin ? gStat : 'PAKAI';
+      ok = Math.floor(Number($('rOk').value)); ng = Math.floor(Number($('rNg').value));
+      if (isNaN(ok) || isNaN(ng) || ok < 0 || ng < 0) err = 'Isi Qty OK dan NG (angka ≥ 0)';
+      else if (ok + ng !== sel.total) err = 'OK + NG harus sama dengan total (' + sel.total + ')';
+    }
   }
   else if (aksi === 'rusak') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ok) err = 'Melebihi stok OK (' + sel.ok + ')'; ok -= n; ng += n; }
   else if (aksi === 'buang') { if (n < 1) err = 'Jumlah minimal 1'; else if (n > sel.ng) err = 'Melebihi stok NG (' + sel.ng + ')'; ng -= n; }
@@ -584,15 +664,16 @@ function review() {
   let html;
   if (aksi === 'kirim') {
     html = `${who}<div class="ba"><div><small>Tanggal keluar</small><b style="font-size:24px">${fmtD($('gDate').value)}</b></div><div><small>Dikirim ke</small><b style="font-size:24px">Vendor</b></div></div>
-      <div class="meta">Operator: <b>${esc(user)}</b><br>Stok OK/NG tidak berubah selama di vendor; setelah diterima semua jadi OK.</div>`;
+      <div class="meta">Operator: <b>${esc(user)}</b><br>Foto: <b>${photos.length || 'tidak ada'}</b><br>Stok OK/NG tidak berubah selama di vendor; setelah diterima cek kembali Qty OK/NG-nya.</div>`;
   } else if (aksi === 'terima') {
     let warn = '';
     if (sel.odLast != null && c.od > sel.odLast) warn += `<div class="warnbox">OD ${f2(c.od)} lebih besar dari grinding sebelumnya (${f2(sel.odLast)}). Setelah grinding OD seharusnya turun. Periksa lagi angkanya.</div>`;
     else if (sel.odLast != null && sel.odLast - c.od > 3) warn += `<div class="warnbox">OD turun ${f2(sel.odLast - c.od)} mm dari grinding sebelumnya (${f2(sel.odLast)}). Pastikan angkanya benar.</div>`;
+    if (c.ng > 0) warn += `<div class="warnbox">${c.ng} hamono tercatat NG setelah grinding. Pastikan jumlahnya benar.</div>`;
     if (c.od < sel.odMin) warn += `<div class="warnbox">OD di bawah minimum (${f2(sel.odMin)}). Hamono dicatat di ${c.status === 'SIMPAN' ? 'gudang (SIMPAN)' : 'area produksi (PAKAI)'}.</div>`;
     html = `${who}<div class="ba"><div><small>OD aktual (min ${f2(sel.odMin)})</small><b>${f2(c.od)}</b></div><div><small>Lokasi</small><b style="font-size:22px">${c.status === 'SIMPAN' ? 'Gudang' : 'Produksi'}</b></div></div>
       <div class="ba">${ba('OK', sel.ok, c.ok)}${ba('NG', sel.ng, c.ng)}</div>
-      <div class="meta">Tanggal masuk: <b>${fmtD($('gDate').value)}</b> · keluar ${fmtD(sel.grOpen)}<br>Operator: <b>${esc(user)}</b></div>${warn}`;
+      <div class="meta">Tanggal masuk: <b>${fmtD($('gDate').value)}</b> · keluar ${fmtD(sel.grOpen)}<br>Operator: <b>${esc(user)}</b><br>Foto: <b>${photos.length || 'tidak ada'}</b></div>${warn}`;
   } else {
     const totalNew = c.ok + c.ng;
     const warn = aksi === 'set' && totalNew !== sel.total
@@ -609,14 +690,74 @@ async function save() {
   const line = sel.line, id = sel.id, isGr = aksi === 'kirim' || aksi === 'terima';
   busy = true; $('btnSave').disabled = true; $('btnSave').textContent = 'Menyimpan…'; $('err').textContent = '';
   try {
-    if (aksi === 'kirim') await post({ action: 'gkirim', line, id, tgl: $('gDate').value, user, catatan: $('note').value });
-    else if (aksi === 'terima') await post({ action: 'gterima', line, id, gid: sel.grOpenId, tgl: $('gDate').value, od: c.od, status: gStat || '', user, catatan: $('note').value });
+    if (aksi === 'kirim') await post({ action: 'gkirim', line, id, tgl: $('gDate').value, fotos: photos, user, catatan: $('note').value });
+    else if (aksi === 'terima') await post({ action: 'gterima', line, id, gid: sel.grOpenId, tgl: $('gDate').value, od: c.od, status: gStat || '', ok: c.ok, ng: c.ng, fotos: photos, user, catatan: $('note').value });
     else await post({ action: 'update', line, id, aksi, jumlah: $('qty').value, ok: $('setOk').value, ng: $('setNg').value, user, catatan: $('note').value });
     $('modal').classList.remove('show');
     toast(`Hamono ${id} tersimpan`, { label: 'Batalkan', fn: () => isGr ? grUndo(line, id, false) : undo(line, id) });
     await load(true);
   } catch (e) { $('err').textContent = 'Gagal menyimpan: ' + e.message; }
   busy = false; $('btnSave').disabled = false; $('btnSave').textContent = 'Periksa & simpan';
+}
+
+/* ---- Foto (kamera / galeri) ---- */
+const MAX_FOTO = 3;
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Foto tidak bisa dibaca')); };
+    img.src = url;
+  });
+}
+async function addPhotos(files) {
+  for (const f of files) {
+    if (photos.length >= MAX_FOTO) { toast('Maksimal ' + MAX_FOTO + ' foto'); break; }
+    try { photos.push(await shrink(f)); } catch (e) { toast(e.message); }
+  }
+  renderPhotos();
+}
+function renderPhotos() {
+  $('phList').innerHTML = photos.map((p, i) => `<div class="ph"><img src="${p}" alt="Foto ${i + 1}"><button type="button" data-i="${i}" aria-label="Hapus foto">×</button></div>`).join('');
+  $('phCount').textContent = photos.length ? `(${photos.length}/${MAX_FOTO}, opsional)` : '(opsional)';
+}
+function fotoBtn(r) {
+  const n = (r.fotoOut || []).length + (r.fotoIn || []).length;
+  return n ? `<button class="chip fbtn" data-g="${esc(r.gid)}">Foto ${n}</button>` : '<span class="gm">–</span>';
+}
+async function openPhotos(gid) {
+  const r = histRecs.find(x => x.gid === gid); if (!r) return;
+  const groups = [[`Saat keluar (${fmtD(r.out)})`, r.fotoOut || []], [`Saat masuk (${fmtD(r.inn)})`, r.fotoIn || []]].filter(g => g[1].length);
+  $('pvTitle').textContent = `Foto ${r.gid}`;
+  $('pvBody').innerHTML = groups.map((g, gi) => `<div class="who" style="font-size:15px;margin:10px 0 6px">${esc(g[0])}</div><div class="pvgrid">${g[1].map((id, i) => `<div class="pv" id="pv-${gi}-${i}">Memuat…</div>`).join('')}</div>`).join('');
+  $('phModal').classList.add('show');
+  for (let gi = 0; gi < groups.length; gi++) for (let i = 0; i < groups[gi][1].length; i++) {
+    const box = $(`pv-${gi}-${i}`);
+    try { const d = await api({ action: 'foto', id: groups[gi][1][i] }); if (!d.ok) throw new Error(d.error); box.innerHTML = `<img src="${d.data}" alt="Foto grinding">`; }
+    catch (e) { box.textContent = 'Gagal memuat foto'; }
+  }
+}
+
+/* ---- Menu Grinding ---- */
+function openGM() { $('gmModal').classList.add('show'); renderGM(); }
+function renderGM() {
+  const all = curLine === 'ALL';
+  $('gmTitle').textContent = 'Grinding · ' + lineName(curLine);
+  $('gmTbl').classList.toggle('all', all);
+  $('gmHint').textContent = all ? 'Ketuk baris untuk melihat history grinding.' : 'Ketuk baris untuk kirim / terima grinding, buang NG, atau koreksi stok.';
+  const list = items.filter(i => (all ? LINES.some(l => l.code === i.line) : i.line === curLine)).sort((a, b) => lineIdx(a.line) - lineIdx(b.line));
+  $('gmRows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" data-l="${esc(i.line)}" style="cursor:pointer">
+      <td class="col-line">${esc(lineName(i.line))}</td><td class="id">${esc(i.id)}</td><td class="r">${i.total}</td>
+      <td class="r safety">${i.safety}</td><td class="r okv">${i.ok}</td><td class="r ng">${i.ng}</td>
+      <td class="gcell">${grCell(i)}</td>
+      <td class="gcell"><div class="odv" style="font-size:16px">${i.grLastIn ? fmtD(i.grLastIn) : '–'}</div>${i.grOpen ? `<div class="gm">keluar ${fmtD(i.grOpen)}</div>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Belum ada data.</td></tr>';
 }
 
 /* ---- History Grinding ---- */
@@ -651,6 +792,7 @@ async function openHist(line, id, ro) {
 }
 function renderHist(d) {
   const { line, id, ro } = histCtx, min = d.odMin, recs = d.recs;
+  histRecs = recs;
   const done = recs.filter(r => r.inn && r.od != null), open = recs.find(r => !r.inn), last = done[done.length - 1];
   histCtx.open = !!open;
   let est = '–', drop = null;
@@ -663,7 +805,7 @@ function renderHist(d) {
   const rows = recs.slice().reverse().map(r => {
     const isOpen = !r.inn, days = dayDiff(r.out, isOpen ? today() : r.inn), bad = r.od != null && r.od < r.odMin;
     const st = isOpen ? '<span class="gt blue">Di vendor</span>' : r.stat === 'SIMPAN' ? '<span class="gt amber">SIMPAN · gudang</span>' : '<span class="gt green">PAKAI · produksi</span>';
-    return `<tr><td>${esc(r.gid)}</td><td>${fmtD(r.out)}</td><td>${isOpen ? '–' : fmtD(r.inn)}</td><td>${days}${isOpen ? '…' : ''}</td><td class="${bad ? 'bad' : ''}">${r.od == null ? '–' : f2(r.od)}</td><td>${st}</td></tr>`;
+    return `<tr><td>${esc(r.gid)}</td><td>${fmtD(r.out)}</td><td>${isOpen ? '–' : fmtD(r.inn)}</td><td>${days}${isOpen ? '…' : ''}</td><td class="${bad ? 'bad' : ''}">${r.od == null ? '–' : f2(r.od)}</td><td>${st}</td><td>${fotoBtn(r)}</td></tr>`;
   }).join('');
   $('hBody').innerHTML = `
     <div class="who">${esc(lineName(line))} · Hamono ${esc(id)}</div>
@@ -675,8 +817,8 @@ function renderHist(d) {
     </div>
     ${drop != null && drop > 0 ? `<div class="hnote">Estimasi dari rata-rata susut ${f2(drop)} mm per grinding (${done.length} data). Hanya perkiraan.</div>` : '<div class="hnote">Estimasi sisa grinding muncul setelah ada minimal 2 hasil grinding.</div>'}
     ${chartSvg(done, min)}
-    <div class="scroll" style="margin-top:8px"><table class="logt"><thead><tr><th>ID</th><th>Keluar</th><th>Masuk</th><th>Hari</th><th>OD aktual</th><th>Lokasi</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="6" style="padding:18px;text-align:center">Belum ada data grinding.</td></tr>'}</tbody></table></div>
+    <div class="scroll" style="margin-top:8px"><table class="logt"><thead><tr><th>ID</th><th>Keluar</th><th>Masuk</th><th>Hari</th><th>OD aktual</th><th>Lokasi</th><th>Foto</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" style="padding:18px;text-align:center">Belum ada data grinding.</td></tr>'}</tbody></table></div>
     ${!ro && recs.length ? `<button class="link" id="hUndo">${open ? 'Batalkan kirim ke vendor' : 'Batalkan penerimaan grinding terakhir'}</button>` : ''}`;
 }
 function reviewGrUndo() {
@@ -713,7 +855,7 @@ function reviewUndo() {
 function openAdd() {
   if (!curLine || curLine === 'ALL') return;
   $('aLine').textContent = lineName(curLine);
-  $('aId').value = ''; $('aQty').value = ''; $('aSafe').value = '';
+  $('aId').value = ''; $('aQty').value = ''; $('aSafe').value = ''; $('aToken').value = '';
   $('aUser').value = store('user') || ''; $('aNote').value = ''; $('aErr').textContent = '';
   $('addModal').classList.add('show');
 }
@@ -721,24 +863,25 @@ function reviewAdd() {
   if (busy) return;
   const id = $('aId').value.trim().toUpperCase(), user = $('aUser').value.trim();
   const qty = Math.floor(Number($('aQty').value)), safe = Math.floor(Number($('aSafe').value));
-  const e = $('aErr');
+  const e = $('aErr'), tok = $('aToken').value.trim();
   if (!id) { e.textContent = 'Isi ID Hamono'; return; }
   if (items.some(i => i.line === curLine && i.id.toUpperCase() === id)) { e.textContent = `ID ${id} sudah ada di ${lineName(curLine)}. Gunakan “Hasil asah” atau “Koreksi” pada ID tersebut.`; return; }
   if (isNaN(qty) || qty < 1) { e.textContent = 'Jumlah set baru minimal 1'; return; }
   if (isNaN(safe) || safe < 0) { e.textContent = 'Isi safety stock (boleh 0)'; return; }
+  if (!tok) { e.textContent = 'Isi token admin'; return; }
   if (!user) { e.textContent = 'Isi nama operator'; return; }
   e.textContent = '';
   ask('Periksa sebelum menyimpan',
     `<div class="who">${esc(lineName(curLine))} · ID baru ${esc(id)}</div>
      <div class="ba"><div><small>OK awal</small><b>${qty}</b></div><div><small>Safety stock</small><b>${safe}</b></div></div>
      <div class="meta">Operator: <b>${esc(user)}</b><br>ID baru ditambahkan ke ${esc(lineName(curLine))}.</div>`,
-    'Ya, tambah', () => saveAdd(id, qty, safe, user));
+    'Ya, tambah', () => saveAdd(id, qty, safe, user, tok));
 }
-async function saveAdd(id, qty, safe, user) {
+async function saveAdd(id, qty, safe, user, tok) {
   if (busy) return; store('user', user);
   busy = true; $('aSave').disabled = true; $('aSave').textContent = 'Menyimpan…';
   try {
-    await post({ action: 'add', line: curLine, id, jumlah: qty, safety: safe, user, catatan: $('aNote').value });
+    await post({ action: 'add', line: curLine, id, jumlah: qty, safety: safe, adminToken: tok, user, catatan: $('aNote').value });
     $('addModal').classList.remove('show'); toast(`ID ${id} ditambahkan`); await load(true);
   } catch (e) { $('aErr').textContent = 'Gagal menyimpan: ' + e.message; }
   busy = false; $('aSave').disabled = false; $('aSave').textContent = 'Periksa & tambah';
@@ -785,10 +928,20 @@ $('plus').onclick = () => { $('qty').value = (Number($('qty').value) || 0) + 1; 
 $('minus').onclick = () => { $('qty').value = Math.max(1, (Number($('qty').value) || 1) - 1); preview(); };
 ['qty', 'setOk', 'setNg', 'gDate'].forEach(id => $(id).addEventListener('input', preview));
 $('gOd').addEventListener('input', () => { odCheck(); preview(); });
+$('rOk').addEventListener('input', () => linkRcv('ok'));
+$('rNg').addEventListener('input', () => linkRcv('ng'));
 document.querySelectorAll('.stbtn').forEach(b => b.onclick = () => { gStat = b.dataset.s; odCheck(); preview(); });
 $('btnHist').onclick = () => openHist(sel.line, sel.id, false);
+$('btnGM').onclick = openGM;
+$('gmClose').onclick = () => $('gmModal').classList.remove('show');
+$('gmRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; if (curLine === 'ALL') openHist(tr.dataset.l, tr.dataset.id, true); else openModal(tr.dataset.l, tr.dataset.id, 'gr'); });
+$('btnCam').onclick = () => $('fCam').click();
+$('btnGal').onclick = () => $('fGal').click();
+['fCam', 'fGal'].forEach(id => $(id).onchange = e => { const fs = [...e.target.files]; e.target.value = ''; addPhotos(fs); });
+$('phList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { photos.splice(Number(b.dataset.i), 1); renderPhotos(); } });
+$('pvClose').onclick = () => $('phModal').classList.remove('show');
 $('hClose').onclick = () => $('histModal').classList.remove('show');
-$('hBody').addEventListener('click', e => { if (e.target.id === 'hUndo') reviewGrUndo(); });
+$('hBody').addEventListener('click', e => { if (e.target.id === 'hUndo') reviewGrUndo(); const f = e.target.closest('.fbtn'); if (f) openPhotos(f.dataset.g); });
 $('btnSave').onclick = review;
 $('btnUndo').onclick = reviewUndo;
 $('aSave').onclick = reviewAdd;
