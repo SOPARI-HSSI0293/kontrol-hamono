@@ -29,6 +29,8 @@
   html += '<div class="r">Di dalam App Inventor: <b>' + (window.AppInventor ? 'ya' : 'tidak (browser biasa)') + '</b></div>';
   var ls = false; try { localStorage.setItem('t', '1'); ls = localStorage.getItem('t') === '1'; } catch (e) {}
   row('localStorage (menyimpan pilihan line)', ls);
+  var ck = false; try { document.cookie = 'hmn_t=1;max-age=60;path=/'; ck = document.cookie.indexOf('hmn_t=1') >= 0; } catch (e) {}
+  row('cookie (cadangan penyimpanan pilihan line)', ck);
   row('fetch', typeof fetch === 'function');
   row('Promise', typeof Promise !== 'undefined');
   row('async / await', can('return (async function(){})'));
