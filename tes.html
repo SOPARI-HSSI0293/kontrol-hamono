@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tes WebView</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 16px; background: #fde68a; color: #111; font: 18px/1.5 sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .ok { color: #166534; font-weight: bold; } .no { color: #b91c1c; font-weight: bold; }
+  .r { padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.15); }
+  small { word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Tes halaman: BERHASIL TAMPIL</h1>
+<div>Latar kuning + tulisan ini = WebView bisa memuat halaman dari GitHub.</div>
+<div id="out" style="margin-top:12px">Menjalankan pemeriksaan…</div>
+<script>
+(function () {
+  var out = document.getElementById('out'), html = '';
+  function row(label, ok, extra) {
+    html += '<div class="r">' + (ok ? '<span class="ok">OK</span> ' : '<span class="no">TIDAK</span> ') + label + (extra ? ' <small>' + extra + '</small>' : '') + '</div>';
+  }
+  function can(code) { try { new Function(code)(); return true; } catch (e) { return false; } }
+  var ua = navigator.userAgent, m = /Chrome\/(\d+)/.exec(ua);
+  html += '<div class="r">Versi Chrome/WebView: <b>' + (m ? m[1] : 'tidak diketahui') + '</b> (aplikasi butuh minimal 60)</div>';
+  html += '<div class="r">Ukuran area tampil: <b>' + window.innerWidth + ' x ' + window.innerHeight + '</b></div>';
+  html += '<div class="r">Di dalam App Inventor: <b>' + (window.AppInventor ? 'ya' : 'tidak (browser biasa)') + '</b></div>';
+  var ls = false; try { localStorage.setItem('t', '1'); ls = localStorage.getItem('t') === '1'; } catch (e) {}
+  row('localStorage (menyimpan pilihan line)', ls);
+  row('fetch', typeof fetch === 'function');
+  row('Promise', typeof Promise !== 'undefined');
+  row('async / await', can('return (async function(){})'));
+  row('object spread {...x}', can('return {...{a:1}}'));
+  row('URLSearchParams', typeof URLSearchParams !== 'undefined');
+  row('CSS grid', !!(window.CSS && CSS.supports && CSS.supports('display', 'grid')));
+  row('CSS variabel', !!(window.CSS && CSS.supports && CSS.supports('--a', '0')));
+  row('CSS inset', !!(window.CSS && CSS.supports && CSS.supports('inset', '0')));
+  out.innerHTML = html + '<div class="r">Memeriksa koneksi ke index.html…</div>';
+  if (typeof fetch === 'function') {
+    fetch('index.html', { cache: 'no-store' }).then(function (r) {
+      return r.text().then(function (t) {
+        out.innerHTML = html + '<div class="r"><span class="' + (r.ok ? 'ok">OK' : 'no">TIDAK') + '</span> index.html terbaca (status ' + r.status + ', ' + t.length + ' karakter)</div>' +
+          '<div class="r">index.html versi terbaru (ada penampil error): <b>' + (t.indexOf('id="boot"') >= 0 ? 'ya' : 'BELUM, upload ulang index.html') + '</b></div>' +
+          '<div class="r"><small>' + ua + '</small></div>';
+      });
+    }).catch(function (e) {
+      out.innerHTML = html + '<div class="r"><span class="no">TIDAK</span> gagal membaca index.html: ' + e + '</div><div class="r"><small>' + ua + '</small></div>';
+    });
+  } else {
+    out.innerHTML = html + '<div class="r"><small>' + ua + '</small></div>';
+  }
+})();
+</script>
+</body>
+</html>
