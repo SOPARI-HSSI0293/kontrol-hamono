@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <title>Kontrol Stock Hamono</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <script>
   (function () {
     var t = null;
@@ -164,6 +167,7 @@
   .toast button { border: 1px solid currentColor; background: none; border-radius: 8px; padding: 5px 12px; font-weight: 700; }
 
   /* menu grinding, foto */
+  .phwarn { padding: 10px 12px; border-radius: 12px; background: var(--surface2); color: var(--ink); font-weight: 500; line-height: 1.5; margin: 8px 0 0; }
   .ophint { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
   .phb { display: flex; gap: 8px; margin-top: 4px; }
   .phb button { flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; }
@@ -260,7 +264,7 @@
     <div class="scroll">
       <table id="tbl">
         <thead>
-          <tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th>OK</th><th class="r">NG</th><th>Status</th><th>Grinding</th></tr>
+          <tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th>OK</th><th class="r">NG</th><th>Status</th><th>OD Aktual</th></tr>
         </thead>
         <tbody id="rows"><tr><td class="empty" colspan="8">Memuat data…</td></tr></tbody>
       </table>
@@ -283,7 +287,7 @@
     <div class="body" style="padding:8px 0 0">
       <div class="scroll">
         <table class="gmt" id="gmTbl">
-          <thead><tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th class="r">OK</th><th class="r">NG</th><th>Grinding</th><th>Tanggal Grinding terakhir</th></tr></thead>
+          <thead><tr><th class="col-line">Line</th><th>ID Hamono</th><th class="r">Total</th><th class="r">Safety Stock</th><th class="r">OK</th><th class="r">NG</th><th>OD Aktual</th><th>Tanggal Grinding terakhir</th></tr></thead>
           <tbody id="gmRows"></tbody>
         </table>
       </div>
@@ -332,6 +336,7 @@
       <div id="phBox" hidden>
         <label>Foto <span id="phCount" style="opacity:.8"></span></label>
         <div class="phb"><button type="button" id="btnCam">Ambil foto</button><button type="button" id="btnGal">Pilih dari galeri</button></div>
+        <div class="hnote phwarn" id="phWarn" hidden>Kamera dan galeri tidak bisa dibuka dari WebViewer App Inventor. Untuk melampirkan foto, buka aplikasi ini lewat Chrome (pasang dari menu Chrome: Instal aplikasi / Tambahkan ke layar utama). Foto bersifat opsional, data lain tetap bisa disimpan.</div>
         <div class="phlist" id="phList"></div>
         <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
         <input type="file" id="fGal" accept="image/*" multiple hidden>
@@ -702,6 +707,7 @@ async function save() {
 
 /* ---- Foto (kamera / galeri) ---- */
 const MAX_FOTO = 3;
+const IN_APPINV = !!window.AppInventor;   // true jika berjalan di WebViewer MIT App Inventor
 function shrink(file) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -935,8 +941,14 @@ $('btnHist').onclick = () => openHist(sel.line, sel.id, false);
 $('btnGM').onclick = openGM;
 $('gmClose').onclick = () => $('gmModal').classList.remove('show');
 $('gmRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; if (curLine === 'ALL') openHist(tr.dataset.l, tr.dataset.id, true); else openModal(tr.dataset.l, tr.dataset.id, 'gr'); });
-$('btnCam').onclick = () => $('fCam').click();
-$('btnGal').onclick = () => $('fGal').click();
+const pickFoto = id => $(id).click();
+if (IN_APPINV) {   // WebViewer App Inventor + WebViewExtra: hanya pemilih galeri (satu foto per ketukan)
+  $('btnCam').hidden = true; $('btnGal').textContent = 'Pilih foto dari galeri';
+  $('phWarn').innerHTML = 'Ambil foto dengan aplikasi <b>Kamera</b> tablet terlebih dahulu, lalu ketuk “Pilih foto dari galeri”. Satu foto per ketukan, maksimal 3. Jika tombol tidak bereaksi, aplikasi belum memakai WebViewExtra.';
+  $('phWarn').hidden = false;
+}
+$('btnCam').onclick = () => pickFoto('fCam');
+$('btnGal').onclick = () => pickFoto('fGal');
 ['fCam', 'fGal'].forEach(id => $(id).onchange = e => { const fs = [...e.target.files]; e.target.value = ''; addPhotos(fs); });
 $('phList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { photos.splice(Number(b.dataset.i), 1); renderPhotos(); } });
 $('pvClose').onclick = () => $('phModal').classList.remove('show');
@@ -946,6 +958,7 @@ $('btnSave').onclick = review;
 $('btnUndo').onclick = reviewUndo;
 $('aSave').onclick = reviewAdd;
 
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 render();
 load(false);
 setInterval(() => { if (!anyOpen()) load(true); }, REFRESH_MS);
