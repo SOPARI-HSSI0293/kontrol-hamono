@@ -21,6 +21,7 @@
   (function () {
     var t = null;
     try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (!t) { var m = document.cookie.match(/(?:^|; )hmn_theme=([^;]*)/); t = m ? decodeURIComponent(m[1]) : null; }
     if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
   })();
@@ -481,7 +482,21 @@ const AKSI_LOG = { asah: 'Hasil asah', rusak: 'Jadi NG', buang: 'Buang NG', set:
 
 let items = [], curLine = null, sel = null, aksi = 'kirim', gStat = null, histCtx = null, histRecs = [], modalMode = 'op', photos = [], busy = false, onlyWarn = false, confirmFn = null, toastTimer = null;
 
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+// Penyimpanan pilihan (line, nama operator, tema). WebViewer App Inventor tidak punya localStorage, jadi cookie dipakai sebagai cadangan.
+function ck(k, v) {
+  try {
+    if (v === undefined) { const m = document.cookie.match(new RegExp('(?:^|; )hmn_' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; }
+    document.cookie = 'hmn_' + k + '=' + (v === null ? '' : encodeURIComponent(v)) + ';max-age=' + (v === null ? 0 : 31536000) + ';path=/;SameSite=Lax';
+  } catch (e) {}
+  return null;
+}
+function store(k, v) {
+  let ls = null; try { ls = window.localStorage; } catch (e) {}
+  if (v === undefined) { let r = null; try { r = ls ? ls.getItem(k) : null; } catch (e) {} return r != null ? r : ck(k); }
+  try { if (ls) { if (v === null) ls.removeItem(k); else ls.setItem(k, v); } } catch (e) {}
+  ck(k, v);
+  return null;
+}
 
 /* ---- tema ---- */
 const ICON = {
